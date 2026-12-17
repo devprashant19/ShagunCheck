@@ -1,0 +1,61 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests
+      - run: node --check web/app.js
+      - run: npx --yes aws-cdk@2.1151.0 synth -q
+        working-directory: infra
+
+  deploy-dev:
+    needs: test
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pip install -r requirements-dev.txt
+      - run: npx --yes aws-cdk@2.1151.0 deploy -c env=dev --require-approval never
+        working-directory: infra
+
+  deploy-prod:
+    needs: deploy-dev
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pip install -r requirements-dev.txt
+      - run: npx --yes aws-cdk@2.1151.0 deploy -c env=prod --require-approval never
+        working-directory: infra
