@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shagun Check / शगुन चेक</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --fg: #111111;
+      --card: #f4f6f8;
+      --border: #222222;
+      --accent: #0b57d0;
+      --accent-fg: #ffffff;
+      --danger-bg: #fce8e6;
+      --danger-bd: #b3261e;
+      --danger-fg: #601410;
+      --caution-bg: #fef7e0;
+      --caution-bd: #9a6700;
+      --caution-fg: #4d3200;
+      --ok-bg: #e6f4ea;
+      --ok-bd: #137333;
+      --ok-fg: #0d5022;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #f5f7fa;
+        --card: #1b1f27;
+        --border: #d0d7de;
+        --accent: #6ea8fe;
+        --accent-fg: #081226;
+        --danger-bg: #3b1214;
+        --danger-bd: #f28b82;
+        --danger-fg: #ffd7d5;
+        --caution-bg: #332607;
+        --caution-bd: #fdd663;
+        --caution-fg: #ffeeb3;
+        --ok-bg: #0f2d1a;
+        --ok-bd: #81c995;
+        --ok-fg: #c8f5d4;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font: 20px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 38rem;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    h1 { font-size: 1.8rem; margin: 0 0 .5rem; }
+    h2 { font-size: 1.35rem; margin: .75rem 0 .4rem; }
+    p, li { margin: .5rem 0; }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      margin: 1rem 0;
+    }
+    .verdict-danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+    .verdict-caution { background: var(--caution-bg); border-color: var(--caution-bd); color: var(--caution-fg); }
+    .verdict-none { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-fg); }
+    button, .btn-link, input[type="file"] {
+      display: inline-block;
+      font: inherit;
+      font-weight: 600;
+      min-height: 48px;
+      padding: .65rem 1.1rem;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      text-decoration: none;
+      margin: .35rem .35rem .35rem 0;
+    }
+    button.primary, .btn-link.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    button.danger {
+      background: var(--danger-bd);
+      color: #ffffff;
+      border-color: var(--danger-bd);
+    }
+    button.secondary, .btn-link.secondary {
+      background: transparent;
+      color: var(--fg);
+    }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    :focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+    input[type="file"] { width: 100%; background: var(--bg); color: var(--fg); }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    .hidden { display: none !important; }
+    .step-badge { font-weight: 700; font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <header>
+      <h1>Shagun Check / शगुन चेक</h1>
+      <p>Check an Android file before you install it. फ़ाइल इंस्टॉल करने से पहले जाँचें।</p>
+    </header>
+
+    <section id="checker-view" class="card" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">Choose file / फ़ाइल चुनें</h2>
+      <label for="f">Select the downloaded .apk file (डायलॉग में .apk चुनें):</label>
+      <input type="file" id="f" aria-describedby="upload-help">
+      <p id="upload-help">Nothing is installed or run. कोई भी ऐप इंस्टॉल या चलाया नहीं जाता।</p>
+      <div class="actions">
+        <button id="go" class="primary" type="button">Check / जाँचें</button>
+        <button id="open-help-direct" class="secondary" type="button">I already installed it / मैंने इंस्टॉल कर लिया है</button>
+      </div>
+    </section>
+
+    <section id="out" role="status" aria-live="polite"></section>
+
+    <section id="post-actions" class="actions hidden" aria-label="Next actions">
+      <button id="listen-hi" class="secondary" type="button">सुनें (हिंदी)</button>
+      <button id="listen-en" class="secondary" type="button">Listen (English)</button>
+      <button id="share-btn" class="primary" type="button">Warn Family / परिवार को सावधान करें</button>
+      <button id="installed-btn" class="danger" type="button">I already installed it / मैंने इसे पहले ही इंस्टॉल कर लिया है</button>
+    </section>
+
+    <p id="share-status" role="status" aria-live="polite"></p>
+
+    <section id="wizard" class="card hidden" aria-labelledby="wiz-title" aria-live="polite">
+      <p id="wiz-progress" class="step-badge"></p>
+      <h2 id="wiz-title"></h2>
+      <p id="wiz-hi"></p>
+      <p id="wiz-en"></p>
+      <div id="wiz-extra" class="actions"></div>
+      <div class="actions">
+        <button id="wiz-listen" class="secondary" type="button">सुनें / Listen</button>
+        <button id="wiz-prev" class="secondary" type="button">← Back / पीछे</button>
+        <button id="wiz-next" class="primary" type="button">Next / अगला →</button>
+        <button id="wiz-close" class="secondary" type="button">Done / बंद करें</button>
+      </div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
