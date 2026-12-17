@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.apk
+samples/
+*.zip
+cdk.out/
+.env
+memory.md
+AGENTS.md
