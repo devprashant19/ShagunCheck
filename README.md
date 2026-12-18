@@ -17,7 +17,7 @@
 
 **If you have 60 seconds:**
 
-1. Open [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) (or build `web/` locally with `npm --prefix web run build`)
+1. Open [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) (or build `web/` locally with `cd web; npm install; npm run build`)
 2. Tap **Elder Mode (`F34`)** or choose **Practice File (`T8`)** to trigger the 5-stage deterministic check flow
 3. Open **Who sent this? (`T1`)** -> **Rescue Card (`T2`)** -> **Single-Use Rescue Link (`T3`)**
 4. Read the evaluated test-set metrics in [docs/results.md](docs/results.md)
@@ -96,8 +96,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python -m pytest -q tests
-npm --prefix web install
-npm --prefix web run build
+cd web; npm install; npm run build; cd ..
 cd infra
 npx --yes aws-cdk@2.1151.0 synth -q
 npx --yes aws-cdk@2.1151.0 deploy -c env=dev
