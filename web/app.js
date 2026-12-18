@@ -85,6 +85,12 @@ function renderScan(s) {
       box.append(p);
     });
   }
+  if (Array.isArray(s.links) && s.links.length > 0) {
+    const lp = document.createElement("p");
+    const desc = s.links.map(l => `${l.kind} (${l.strength}: ${l.count})`).join(", ");
+    lp.textContent = `Campaign links / अभियान जुड़ाव: ${desc}. Note: shared host is weak evidence.`;
+    box.append(lp);
+  }
   out.append(box);
   $("post-actions").classList.remove("hidden");
   $("delete-btn").classList.toggle("hidden", !lastUploaded);

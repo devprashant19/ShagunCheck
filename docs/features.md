@@ -17,14 +17,14 @@ Region note: `us-east-1` (`Shagun-dev`) is active because the account in `ap-sou
 ## Tier 2: Uniqueness & AWS Depth
 | # | Feature | Status | AWS Services |
 |---:|---|---|---|
-| 9 | Campaign links by cert/host with evidence strength | `partial` | DynamoDB `IND#` (`strong`/`weak` labels in progress) |
-| 10 | Repack similarity by dex and permission fingerprint | `not built` | Lambda, DynamoDB |
+| 9 | Campaign links by cert/host with evidence strength | `shipped` | DynamoDB `IND#` (`strong`/`medium`/`weak` labels in API & UI) |
+| 10 | Repack similarity by dex and permission fingerprint | `shipped` | Lambda `extract.py` (`dex_hashes` + `repack_fingerprint`) + DynamoDB |
 | 11 | Investigator agent that drafts a takedown report | `shipped` | Strands + AgentCore Runtime (`us-east-1`) |
 | 12 | Tool limits outside the model | `shipped` | AgentCore Gateway + Cedar PolicyEngine (`ENFORCE`) |
-| 13 | Human approval before report is marked ready | `not built` | Step Functions `.waitForTaskToken` |
+| 13 | Human approval before report is marked ready | `shipped` | Step Functions `.waitForTaskToken` + IAM-authorized `/drafts/{id}/submit` & `/approve` |
 | 14 | Second scanner signal | `shipped` | GuardDuty Malware Protection for S3 |
-| 15 | New-campaign alert to operator | `not built` | EventBridge + SNS |
-| 16 | Public accuracy page matching `results.csv` | `not built` | S3 + CloudFront |
+| 15 | New-campaign alert to operator | `shipped` | Atomic DynamoDB `ALERTED#` gate + EventBridge `NewCampaignDetected` -> SNS |
+| 16 | Public accuracy page matching `results.csv` | `shipped` | S3 + CloudFront `/accuracy.html` & `/results.json` |
 
 ## Tier 3: Other Everyday Scams
 | # | Feature | Status | AWS Services |

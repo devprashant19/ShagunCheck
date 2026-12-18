@@ -1,0 +1,31 @@
+{
+  "rules_version": "2026.12-2",
+  "thresholds": {
+    "caution": 3,
+    "danger_signs": 6
+  },
+  "dataset": {
+    "spyware_total": 104,
+    "spyware_develop": 86,
+    "spyware_test": 18,
+    "normal_total": 36,
+    "normal_develop": 19,
+    "normal_test": 17,
+    "certificate_clusters": 27
+  },
+  "test": {
+    "spyware_detected": 16,
+    "spyware_caution": 2,
+    "spyware_could_not_check": 0,
+    "spyware_total": 18,
+    "normal_false_alarms": 0,
+    "normal_caution": 2,
+    "normal_could_not_check": 0,
+    "normal_total": 17
+  },
+  "limits": [
+    "Mostly one family (SpyNote / SpyMax from MalwareBazaar).",
+    "Possible near-copies within certificate clusters despite cross-split isolation.",
+    "Not a statistical measure of Indian wedding scams in the wild."
+  ]
+}

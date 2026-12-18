@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shagun Check — Measured Accuracy / सटीकता रिपोर्ट</title>
+  <style>
+    body { font: 20px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.25rem; color: #111; background: #fff; }
+    .card { background: #f4f6f8; border: 2px solid #222; border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+    th, td { border: 1px solid #333; padding: .5rem; text-align: left; }
+    a { font-weight: 600; color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="index.html">← Back to Shagun Check / वापस जाएँ</a></p>
+    <h1>Measured Accuracy / सटीकता रिपोर्ट</h1>
+    <p>Deterministic rules version: <strong id="ver">2026.12-2</strong> — every verdict is decided in code, never by a model.</p>
+    <section class="card">
+      <h2>Held-Back Test Set Results / होल्ड-बैक परीक्षण परिणाम</h2>
+      <table>
+        <thead>
+          <tr><th>Group</th><th>Danger Signs</th><th>Caution</th><th>Could Not Check</th><th>Total</th></tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td>Spyware (MalwareBazaar)</td><td>16</td><td>2</td><td>0</td><td>18</td></tr>
+          <tr><td>Normal Apps (F-Droid)</td><td>0</td><td>2</td><td>0</td><td>17</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>Honest Limits / सीमाएँ</h2>
+      <ul id="limits">
+        <li>Mostly one family (SpyNote / SpyMax from MalwareBazaar).</li>
+        <li>Possible near-copies even after certificate cluster isolation (27 isolated clusters across 104 samples).</li>
+        <li>Not a population measure of live Indian wedding scams — no result ever guarantees a file is harmless.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    fetch("results.json").then(r => r.json()).then(d => {
+      document.getElementById("ver").textContent = d.rules_version;
+      const t = d.test;
+      document.getElementById("rows").innerHTML =
+        `<tr><td>Spyware (MalwareBazaar)</td><td>${t.spyware_detected}</td><td>${t.spyware_caution}</td><td>${t.spyware_could_not_check}</td><td>${t.spyware_total}</td></tr>` +
+        `<tr><td>Normal Apps (F-Droid)</td><td>${t.normal_false_alarms}</td><td>${t.normal_caution}</td><td>${t.normal_could_not_check}</td><td>${t.normal_total}</td></tr>`;
+    }).catch(() => {});
+  </script>
+</body>
+</html>

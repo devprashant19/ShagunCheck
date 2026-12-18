@@ -14,6 +14,7 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 from explain import explain
+from links import collect_links
 from official_signers import load_signers
 from pdf_pack import build_complaint_pdf
 from rules import RULES_VERSION, evaluate
@@ -46,15 +47,16 @@ def reply(code, body):
     }
 
 
-def _related_count(tbl, facts: dict, signers: dict) -> int:
-    ignore = {c.strip() for c in os.environ.get("IGNORE_CERTS", "").split(",") if c.strip()}
-    found = [("cert", c) for c in facts.get("certs", []) if c not in ignore] + [("host", h) for h in facts.get("hosts", [])]
-    related = set()
-    sha = facts.get("sha256", "")
-    for kind, val in found:
-        rows = tbl.query(KeyConditionExpression="pk = :p", ExpressionAttributeValues={":p": f"IND#{kind}#{val}"}, Limit=25).get("Items", [])
-        related |= {r["sk"] for r in rows if r["sk"] != sha}
-    return len(related)
+def _is_operator(event: dict) -> bool:
+    """Allow API Gateway AWS_IAM callers or verified OPERATOR_KEY header in unit tests."""
+    ident = (event.get("requestContext") or {}).get("identity") or {}
+    if ident.get("userArn"):
+        return True
+    expected = os.environ.get("OPERATOR_KEY", "")
+    if not expected:
+        return False
+    hdrs = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
+    return hdrs.get("x-operator-key") == expected
 
 
 def handler(event, _ctx):
@@ -105,7 +107,8 @@ def handler(event, _ctx):
         facts = {**cached["facts"], "name": name}
         signers = load_signers(tbl)
         result = evaluate(facts, signers=signers)
-        explanation = explain(result)
+        ignore = {c.strip() for c in os.environ.get("IGNORE_CERTS", "").split(",") if c.strip()}
+        related, links = collect_links(tbl, facts, ignore_certs=ignore)
         return reply(
             200,
             {
@@ -115,8 +118,9 @@ def handler(event, _ctx):
                 "status": "done",
                 "scanId": sha[:32],
                 "result": result,
-                "explanation": explanation,
-                "related": _related_count(tbl, facts, signers),
+                "explanation": explain(result),
+                "related": len(related),
+                "links": links,
             },
         )
 
@@ -129,7 +133,7 @@ def handler(event, _ctx):
         ).get("Item")
         if not item:
             return reply(200, {"status": "running"})
-        keys = ("status", "result", "explanation", "reworded", "related", "guardduty_status", "cached")
+        keys = ("status", "result", "explanation", "reworded", "related", "links", "guardduty_status", "cached")
         return reply(200, {k: item[k] for k in keys if k in item})
 
     if method == "DELETE" and path == "/scans/{id}":
@@ -172,6 +176,45 @@ def handler(event, _ctx):
             ExpiresIn=900,
         )
         return reply(201, {"url": url, "key": key, "expiresIn": 900, "filename": "shagun-complaint-pack.pdf"})
+
+    if method == "POST" and path == "/drafts/{id}/submit":
+        if not _is_operator(event):
+            return reply(403, {"error": "operator authorization required"})
+        did = str((event.get("pathParameters") or {}).get("id", "")).strip()
+        if not ID.fullmatch(did):
+            return reply(400, {"error": "bad draftId"})
+        item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"DRAFT#{did}", "sk": "REPORT"}).get("Item")
+        if not item:
+            return reply(404, {"error": "draft not found"})
+        if item.get("approved"):
+            return reply(409, {"error": "already approved"})
+        sfn = boto3.client("stepfunctions")
+        sfn.start_execution(stateMachineArn=os.environ["APPROVAL_MACHINE"], input=json.dumps({"draftId": did}))
+        return reply(202, {"draftId": did, "status": "pending_approval"})
+
+    if method == "POST" and path == "/drafts/{id}/approve":
+        if not _is_operator(event):
+            return reply(403, {"error": "operator authorization required"})
+        did = str((event.get("pathParameters") or {}).get("id", "")).strip()
+        if not ID.fullmatch(did):
+            return reply(400, {"error": "bad draftId"})
+        try:
+            body = json.loads(event.get("body") or "{}")
+            decision = str(body["decision"]).lower()
+            reviewer = str(body.get("reviewer", "operator"))[:80]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return reply(400, {"error": "decision is required"})
+        if decision not in ("approve", "reject"):
+            return reply(400, {"error": "decision must be approve or reject"})
+        item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"DRAFT#{did}", "sk": "REPORT"}).get("Item")
+        if not item or not item.get("task_token"):
+            return reply(409, {"error": "draft is not awaiting human approval"})
+        sfn = boto3.client("stepfunctions")
+        sfn.send_task_success(
+            taskToken=item["task_token"],
+            output=json.dumps({"draftId": did, "decision": decision, "reviewer": reviewer}),
+        )
+        return reply(200, {"draftId": did, "status": "ready" if decision == "approve" else "rejected"})
 
     if method == "POST" and path == "/voice":
         try:

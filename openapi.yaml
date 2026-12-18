@@ -108,6 +108,46 @@ paths:
           description: Expiring presigned PDF URL (15 minutes)
         "400":
           description: Invalid input
+  /drafts/{id}/submit:
+    post:
+      summary: Operator-only (IAM) submit unapproved draft to Step Functions human-approval task token flow
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+      responses:
+        "202":
+          description: Pending human approval
+        "403":
+          description: Operator authorization required
+        "404":
+          description: Draft not found
+  /drafts/{id}/approve:
+    post:
+      summary: Operator-only (IAM) complete Step Functions task token to mark draft ready or rejected
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                reviewer: { type: string, maxLength: 80 }
+      responses:
+        "200":
+          description: Draft transitioned via Step Functions task token
+        "403":
+          description: Operator authorization required
+        "409":
+          description: Draft not awaiting approval
   /voice:
     post:
       summary: Synthesize Hindi or Indian English voice audio via Amazon Polly Kajal neural

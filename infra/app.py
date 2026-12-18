@@ -4,6 +4,7 @@ import aws_cdk as cdk
 from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_apigateway as apigw, aws_bedrock as br,
     aws_bedrockagentcore as ac, aws_cloudfront as cf, aws_cloudfront_origins as origins, aws_cloudwatch as cw,
     aws_cloudwatch_actions as cw_actions, aws_dynamodb as ddb, aws_ec2 as ec2, aws_ecr_assets as ecr_assets,
+    aws_events as events, aws_events_targets as event_targets,
     aws_guardduty as gd, aws_iam as iam, aws_lambda as lam, aws_lambda_event_sources as les, aws_logs as logs,
     aws_s3 as s3, aws_s3_deployment as s3d, aws_secretsmanager as sm, aws_sns as sns,
     aws_sns_subscriptions as subs, aws_sqs as sqs, aws_stepfunctions as sfn,
@@ -57,7 +58,10 @@ class Shagun(Stack):
             environment=env, vpc=vpc, tracing=lam.Tracing.ACTIVE)
         uploads.grant_read(analyze, "incoming/*")
         samples.grant_read(analyze, "zips/*")
+        samples.grant_read(analyze, "develop/*")
+        samples.grant_read(analyze, "test/*")
         samples.grant_read_write(analyze, "facts/*")
+        samples.grant_read_write(analyze, "eval/features/*")
         table.grant_read_data(analyze)
 
         def fn(name, folder, handler, extra=None, timeout=Duration.seconds(30)):
@@ -91,10 +95,15 @@ class Shagun(Stack):
             "GUARDRAIL_ID": guardrail.attr_guardrail_id,
             "GUARDRAIL_VERSION": guardrail_ver.attr_version,
             "REWORD_MODEL_ID": "us.amazon.nova-micro-v1:0",
+            "ALERT_BUS": "default",
         })
         finish.add_to_role_policy(iam.PolicyStatement(
             actions=["bedrock:InvokeModel", "bedrock:ApplyGuardrail"],
             resources=["*"],
+        ))
+        finish.add_to_role_policy(iam.PolicyStatement(
+            actions=["events:PutEvents"],
+            resources=[f"arn:aws:events:{self.region}:{self.account}:event-bus/default"],
         ))
         failed = fn("Failed", "analyzer", "handler.failed")
         check_tag = fn("CheckTag", "analyzer", "handler.check_tag")
@@ -140,6 +149,8 @@ class Shagun(Stack):
                     timeout=Duration.minutes(2))
         mb_secret.grant_read(ingest)
         samples.grant_read_write(ingest, "zips/*")
+        samples.grant_read_write(ingest, "develop/*")
+        samples.grant_read_write(ingest, "test/*")
         table.grant_read_write_data(finish); table.grant_write_data(failed)
 
         run = tasks.LambdaInvoke(self, "Static analysis", lambda_function=analyze, payload_response_only=True)
@@ -168,6 +179,34 @@ class Shagun(Stack):
             timeout=Duration.minutes(8), tracing_enabled=True,
             logs=sfn.LogOptions(destination=log, level=sfn.LogLevel.ERROR, include_execution_data=False))
 
+        pause_fn = fn("PauseApproval", "analyzer", "handler.pause_approval")
+        finalize_fn = fn("FinalizeApproval", "analyzer", "handler.finalize_approval")
+        table.grant_read_write_data(pause_fn)
+        table.grant_read_write_data(finalize_fn)
+        pause_task = tasks.LambdaInvoke(
+            self,
+            "WaitForHumanApproval",
+            lambda_function=pause_fn,
+            integration_pattern=sfn.IntegrationPattern.WAIT_FOR_TASK_TOKEN,
+            payload=sfn.TaskInput.from_object({"draftId": sfn.JsonPath.string_at("$.draftId"), "taskToken": sfn.JsonPath.task_token}),
+        )
+        mark_ready = tasks.LambdaInvoke(self, "FinalizeDraftApproval", lambda_function=finalize_fn, payload_response_only=True)
+        mark_reject = tasks.LambdaInvoke(
+            self,
+            "RejectDraftApproval",
+            lambda_function=finalize_fn,
+            payload=sfn.TaskInput.from_object({"draftId": sfn.JsonPath.string_at("$.draftId"), "decision": "reject"}),
+            payload_response_only=True,
+        )
+        pause_task.add_catch(mark_reject, result_path="$.error")
+        approval_machine = sfn.StateMachine(
+            self,
+            "DraftApproval",
+            definition_body=sfn.DefinitionBody.from_chainable(pause_task.next(mark_ready)),
+            timeout=Duration.days(7),
+            tracing_enabled=True,
+        )
+
         # SQS + DLQ burst buffer between API and Step Functions
         dlq = sqs.Queue(self, "ScanDlq", retention_period=Duration.days(14), encryption=sqs.QueueEncryption.SQS_MANAGED,
             removal_policy=data_removal)
@@ -188,6 +227,7 @@ class Shagun(Stack):
             environment={
                 **env,
                 "MACHINE": machine.state_machine_arn,
+                "APPROVAL_MACHINE": approval_machine.state_machine_arn,
                 "QUEUE_URL": scan_queue.queue_url,
                 "ALLOW_ORIGIN": origin,
                 "IGNORE_CERTS": AOSP_TEST_CERTS,
@@ -197,6 +237,8 @@ class Shagun(Stack):
         uploads.grant_read_write(api_fn, "reports/*")
         table.grant_read_write_data(api_fn)
         machine.grant_start_execution(api_fn); scan_queue.grant_send_messages(api_fn)
+        approval_machine.grant_start_execution(api_fn)
+        approval_machine.grant_task_response(api_fn)
         api_fn.add_to_role_policy(iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"]))
 
         seed_signers = triggers.TriggerFunction(self, "SeedSigners",
@@ -221,6 +263,9 @@ class Shagun(Stack):
         scan_item.add_method("GET", integ)
         scan_item.add_method("DELETE", integ)
         api.root.add_resource("reports").add_resource("pdf").add_method("POST", integ)
+        draft_by_id = api.root.add_resource("drafts").add_resource("{id}")
+        draft_by_id.add_resource("submit").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
+        draft_by_id.add_resource("approve").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
         api.root.add_resource("voice").add_method("POST", integ)
         def vis(n): return {"cloudWatchMetricsEnabled": True, "metricName": n, "sampledRequestsEnabled": False}
         acl = waf.CfnWebACL(self, "Acl", scope="REGIONAL", default_action={"allow": {}}, visibility_config=vis("acl"),
@@ -235,6 +280,12 @@ class Shagun(Stack):
         alerts_topic = sns.Topic(self, "AlertsTopic", display_name=f"{self.stack_name} Operational Alerts")
         alert_email = self.node.try_get_context("alert_email") or "dev.prashant1901@gmail.com"
         alerts_topic.add_subscription(subs.EmailSubscription(alert_email))
+        events.Rule(
+            self,
+            "NewCampaignAlertRule",
+            event_pattern=events.EventPattern(source=["shaguncheck.analyzer"], detail_type=["NewCampaignDetected"]),
+            targets=[event_targets.SnsTopic(alerts_topic)],
+        )
 
         alarm_flow = cw.Alarm(self, "FlowFailed", metric=machine.metric_failed(), threshold=1, evaluation_periods=1)
         alarm_check = cw.Alarm(self, "CouldNotCheck", metric=failed.metric_invocations(), threshold=5, evaluation_periods=1)
@@ -423,6 +474,7 @@ class Shagun(Stack):
         cdk.CfnOutput(self, "DashboardName", value=dashboard.dashboard_name)
         cdk.CfnOutput(self, "ScanQueueUrl", value=scan_queue.queue_url)
         cdk.CfnOutput(self, "ScanDlqUrl", value=dlq.queue_url)
+        cdk.CfnOutput(self, "ApprovalMachineArn", value=approval_machine.state_machine_arn)
 
 app = cdk.App()
 cdk.Tags.of(app).add("Project", "ShagunCheck")
