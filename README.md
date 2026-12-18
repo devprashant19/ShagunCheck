@@ -12,7 +12,7 @@ Hindi-first serverless AWS application helping people in India check suspicious 
 
 | Component | AWS Services |
 |---|---|
-| Edge, Offline PWA & Transparency | Private S3 (`Site`) + CloudFront (`OAC`, HTTPS), `manifest.webmanifest` + Service Worker (`sw.js`), `/accuracy.html`, `/trends.html` |
+| Edge, Offline PWA & Transparency | Private S3 (`Site`) + CloudFront (`OAC`, HTTPS), React + TypeScript + Vite editorial UI (`Cream` & `Night` themes, custom Raksha Shield SVG/ICO logo, interactive particle shield `<canvas>`, sliding pill nav, `useCountUp` tiles, `manifest.webmanifest` + Service Worker `sw.js`), `/accuracy.html`, `/trends.html` |
 | API & Burst Buffer | Regional WAFv2 + API Gateway (`CloudFront`-only CORS, IAM auth on operator routes) + Container Lambda (`Api`) + SQS (`ScanQueue`, `ScanDlq`) + `QueueWorker` |
 | Air-Gapped APK & Repack Analyzer | Step Functions (`Flow`) + Container Lambda (`Analyze`) in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints), `extract.py`, `rules.py`, `official_signers.py`, `links.py` |
 | Second Malware Signal | Amazon GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + Step Functions tag polling |
@@ -29,7 +29,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python -m pytest -q tests
-node --check web/app.js
+cd web; npm install; npm run build; cd ..
 cd infra
 npx --yes aws-cdk@2.1151.0 synth -q
 npx --yes aws-cdk@2.1151.0 deploy -c env=dev

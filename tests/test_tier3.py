@@ -245,10 +245,10 @@ def test_anonymous_trends_stream_suppresses_small_counts(aws):
 
 
 def test_pwa_manifest_and_offline_service_worker():
-    sw = ROOT / "web/sw.js"
-    mf = ROOT / "web/manifest.webmanifest"
+    sw = ROOT / "web/public/sw.js"
+    mf = ROOT / "web/public/manifest.webmanifest"
     assert sw.exists() and mf.exists()
     sw_txt = sw.read_text(encoding="utf-8")
     mf_obj = json.loads(mf.read_text(encoding="utf-8"))
-    assert "index.html" in sw_txt and "app.js" in sw_txt
+    assert "index.html" in sw_txt and "logo.svg" in sw_txt
     assert mf_obj["display"] == "standalone"

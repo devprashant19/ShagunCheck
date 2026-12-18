@@ -1,0 +1,80 @@
+/* Hybrid Design Tokens:
+   Beacon Night Shift editorial cream surfaces & purposeful state accents
+   + Pukaar Hindi-first typographic warmth & WCAG AA/AAA accessibility.
+*/
+:root {
+  color-scheme: light;
+  --cream: #ffffeb;
+  --paper: #fffdf9;
+  --beige: #efeede;
+  --beige-strong: #e4e4d0;
+  --deep: #034f46;
+  --deep-soft: rgba(3, 79, 70, 0.1);
+  --ink: #181a18;
+  --ink-75: rgba(24, 26, 24, 0.78);
+  --ink-55: rgba(24, 26, 24, 0.58);
+  --line: rgba(24, 26, 24, 0.15);
+  --line-strong: rgba(24, 26, 24, 0.38);
+
+  --accent: #0b57d0;
+  --accent-fg: #ffffff;
+  --coral: #ff6c4c;
+  --coral-ink: #8f1d06;
+  --coral-bg: #fff0ec;
+  --amber: #ffa946;
+  --amber-ink: #6b3d00;
+  --amber-bg: #fff8ea;
+  --lavender: #f0d7ff;
+  --ok-bg: #eaf5f1;
+
+  --bg: var(--cream);
+  --surface: var(--paper);
+  --raised: var(--beige);
+  --text: var(--ink);
+  --dim: var(--ink-75);
+  --faint: var(--ink-55);
+  --focus: #ffbf47;
+  --focus-ring: #181a18;
+
+  --font-display: "Tiro Devanagari Hindi", "EB Garamond", Georgia, serif;
+  --font-ui: "Figtree", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --r-sm: 10px;
+  --r-card: 18px;
+  --r-pill: 999px;
+  --shadow: 0 2px 8px rgba(24, 26, 24, 0.05), 0 12px 32px rgba(24, 26, 24, 0.04);
+  --shadow-float: 0 12px 36px rgba(24, 26, 24, 0.11);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --maxw: 1220px;
+  --gutter: 24px;
+}
+
+html[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #111514;
+  --surface: #181e1c;
+  --raised: #212a27;
+  --beige-strong: #2c3834;
+  --deep: #4fd1b5;
+  --deep-soft: rgba(79, 209, 181, 0.14);
+  --text: #f7f6ea;
+  --ink: #f7f6ea;
+  --ink-75: rgba(247, 246, 234, 0.8);
+  --ink-55: rgba(247, 246, 234, 0.58);
+  --dim: rgba(247, 246, 234, 0.8);
+  --faint: rgba(247, 246, 234, 0.58);
+  --line: rgba(247, 246, 234, 0.15);
+  --line-strong: rgba(247, 246, 234, 0.38);
+  --accent: #7cb0ff;
+  --accent-fg: #081326;
+  --coral-ink: #ffb3a1;
+  --coral-bg: #351610;
+  --amber-ink: #ffd794;
+  --amber-bg: #31230a;
+  --ok-bg: #0f2c24;
+  --lavender: #442b57;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.48);
+}

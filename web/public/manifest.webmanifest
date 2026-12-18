@@ -1,0 +1,13 @@
+{
+  "name": "Shagun Check / शगुन चेक",
+  "short_name": "Shagun Check",
+  "description": "Hindi-first AWS cyber protection against fake APKs, scam messages, links, and UPI traps.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffeb",
+  "theme_color": "#034f46",
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

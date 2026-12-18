@@ -19,7 +19,8 @@ jobs:
         with: {node-version: "22"}
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q tests
-      - run: node --check web/app.js
+      - run: npm install && npm run build
+        working-directory: web
       - run: npx --yes aws-cdk@2.1151.0 synth -q
         working-directory: infra
 
@@ -38,6 +39,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - run: pip install -r requirements-dev.txt
+      - run: npm install && npm run build
+        working-directory: web
       - run: npx --yes aws-cdk@2.1151.0 deploy -c env=dev --require-approval never
         working-directory: infra
 
@@ -57,5 +60,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - run: pip install -r requirements-dev.txt
+      - run: npm install && npm run build
+        working-directory: web
       - run: npx --yes aws-cdk@2.1151.0 deploy -c env=prod --require-approval never
         working-directory: infra

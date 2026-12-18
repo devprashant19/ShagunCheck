@@ -334,7 +334,7 @@ class Shagun(Stack):
         waf.CfnWebACLAssociation(self, "AclApi", web_acl_arn=acl.attr_arn, resource_arn=api.deployment_stage.stage_arn)
 
         s3d.BucketDeployment(self, "Web", destination_bucket=site, distribution=dist,
-            sources=[s3d.Source.asset(str(ROOT / "web")), s3d.Source.data("config.js", f"window.API='{api.url}';")])
+            sources=[s3d.Source.asset(str(ROOT / "web" / "dist")), s3d.Source.data("config.js", f"window.API='{api.url}';")])
 
         # SNS Alerting + CloudWatch Alarms + Operational Dashboard
         alerts_topic = sns.Topic(self, "AlertsTopic", display_name=f"{self.stack_name} Operational Alerts")

@@ -1,20 +1,29 @@
 <!doctype html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Shagun Check — Anonymous Scam Trends / अनाम रुझान</title>
+  <title>Shagun Check — Anonymous Trends / अनाम रुझान</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="favicon.ico">
   <style>
-    body { font: 20px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.25rem; color: #111; background: #fff; }
-    .card { background: #f4f6f8; border: 2px solid #222; border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; }
-    table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
-    th, td { border: 1px solid #333; padding: .5rem; text-align: left; }
-    a { font-weight: 600; color: #0b57d0; }
+    :root { --cream:#ffffeb; --paper:#fffdf9; --ink:#1a1a1a; --deep:#034f46; --line:rgba(26,26,26,.16); }
+    * { box-sizing: border-box; }
+    body { font: 18px/1.6 system-ui, "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 0 auto; padding: 1.5rem; color: var(--ink); background: var(--cream); }
+    .top { display:flex; align-items:center; gap:.75rem; margin-bottom:1.5rem; }
+    .top img { width:40px; height:40px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 1.25rem 1.4rem; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid var(--line); padding: .65rem .5rem; text-align: left; }
+    a { font-weight: 600; color: var(--deep); }
   </style>
 </head>
 <body>
   <main>
-    <p><a href="index.html">← Back to Shagun Check / वापस जाएँ</a></p>
+    <div class="top">
+      <img src="logo.svg" alt="Shagun Check Logo">
+      <a href="index.html">← Back to Shagun Check / वापस जाएँ</a>
+    </div>
     <h1>Anonymous Scam Trends / अनाम रुझान</h1>
     <p>Aggregated via DynamoDB Streams → S3 → Amazon Athena. Zero personal data stored; groups smaller than 5 are suppressed.</p>
     <section class="card">

@@ -190,8 +190,8 @@ def test_draft_human_approval_requires_task_token_and_operator_key(aws, monkeypa
 def test_public_accuracy_page_matches_results_csv():
     import csv
 
-    acc_json = Path(ROOT / "web/results.json")
-    acc_html = Path(ROOT / "web/accuracy.html")
+    acc_json = Path(ROOT / "web/public/results.json")
+    acc_html = Path(ROOT / "web/public/accuracy.html")
     assert acc_json.exists() and acc_html.exists()
     data = json.loads(acc_json.read_text(encoding="utf-8"))
     rows = [r for r in csv.DictReader(open(ROOT / "results.csv", encoding="utf-8")) if r["set"] == "test"]
