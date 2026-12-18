@@ -10,6 +10,7 @@ TEXT = {
  "SCREEN_OVERLAY": ("It can draw over other apps, which can hide fake screens.", "यह दूसरे ऐप के ऊपर स्क्रीन दिखा सकता है।"),
  "STAGED_DROPPER": ("It hides another app inside and asks to install apps.", "इसके अंदर दूसरा ऐप छिपा है और यह ऐप इंस्टॉल करने की अनुमति माँगता है।"),
  "FAKE_OFFICIAL_SIGNER": ("It pretends to be an official app, but its signing certificate does NOT match the real publisher.", "यह सरकारी या आधिकारिक ऐप जैसा दिखता है, पर इसका प्रमाणपत्र असली प्रकाशक से मेल नहीं खाता।"),
+ "LOOKALIKE_PACKAGE": ("Its internal package ID uses a lookalike spelling to impersonate an official Indian app.", "इसकी आंतरिक पैकेज आईडी किसी आधिकारिक भारतीय ऐप की नकल करती दिखती है।"),
 }
 EXTRA_TEXT = {
  "GUARDDUTY_THREATS_FOUND": ("AWS GuardDuty Malware Protection flagged threats in this file.", "AWS GuardDuty मालवेयर सुरक्षा ने इस फ़ाइल में खतरा पाया।"),

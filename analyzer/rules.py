@@ -1,6 +1,6 @@
 """Deterministic verdict. No model is involved. Never outputs "safe"."""
 import re
-from official_signers import check_official_signer
+from official_signers import check_official_signer, detect_lookalike_package
 
 RULES_VERSION = "2026.12-2"
 LURE = re.compile(r"(wedding|invit|shaadi|shadi|vivah|marriage|challan|parivah|parivh|rto|kisan|kyc|reward|courier|bill|sbl|sbi)", re.I)
@@ -20,6 +20,7 @@ RULES = [  # id, points, test
     ("SCREEN_OVERLAY", 2, lambda f: OVERLAY in f["permissions"]),
     ("STAGED_DROPPER", 3, lambda f: f["embedded_apk"] and INSTALL in f["permissions"]),
     ("FAKE_OFFICIAL_SIGNER", 6, lambda f: f.get("_official_signer_verified") is False),
+    ("LOOKALIKE_PACKAGE", 6, lambda f: bool(f.get("_lookalike_target"))),
 ]
 CAUTION_THRESHOLD = 3
 THRESHOLD = 6
@@ -27,7 +28,12 @@ THRESHOLD = 6
 
 def evaluate(facts: dict, signers: dict | None = None) -> dict:
     signer_info = check_official_signer(facts, signers=signers)
-    enriched = {**facts, "_official_signer_verified": signer_info["official_signer_verified"]}
+    lookalike_info = detect_lookalike_package(facts.get("package", ""), signers=signers)
+    enriched = {
+        **facts,
+        "_official_signer_verified": signer_info["official_signer_verified"],
+        "_lookalike_target": lookalike_info.get("lookalike_target"),
+    }
     fired = [(i, p) for i, p, test in RULES if test(enriched)]
     score = sum(p for _, p in fired)
     if score >= THRESHOLD:
@@ -40,6 +46,8 @@ def evaluate(facts: dict, signers: dict | None = None) -> dict:
     if signer_info["official_signer_verified"] is not None:
         out["official_signer_verified"] = signer_info["official_signer_verified"]
         out["official_publisher"] = signer_info["matched_app"]
+    if lookalike_info.get("lookalike_package"):
+        out["lookalike_target"] = lookalike_info["lookalike_target"]
     return out
 
 

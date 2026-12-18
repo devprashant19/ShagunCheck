@@ -65,6 +65,70 @@ def load_signers(ddb_table=None) -> dict:
     return merged
 
 
+BRAND_TOKENS = {
+    "com.nic.mparivahan": ("mparivahan", "parivahan", "echallan"),
+    "com.digilocker.android": ("digilocker",),
+    "in.gov.uidai.mAadhaarPlus": ("maadhaar", "maadhaarplus"),
+}
+
+
+def _levenshtein(a: str, b: str) -> int:
+    if len(a) < len(b):
+        a, b = b, a
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        curr = [i]
+        for j, cb in enumerate(b, 1):
+            curr.append(min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = curr
+    return prev[-1]
+
+
+def _norm_pkg(s: str) -> str:
+    return (
+        str(s or "")
+        .lower()
+        .replace("0", "o")
+        .replace("1", "l")
+        .replace("3", "e")
+        .replace("5", "s")
+        .replace("rn", "m")
+        .replace("vv", "w")
+    )
+
+
+def detect_lookalike_package(package: str, signers: dict | None = None) -> dict:
+    """Detect typosquatted or homoglyph Android package names targeting verified official apps."""
+    pkg = str(package or "").strip()
+    if not pkg or "." not in pkg:
+        return {"lookalike_package": False, "lookalike_target": None}
+    registry = signers or VERIFIED_SIGNERS
+    if pkg in registry:
+        return {"lookalike_package": False, "lookalike_target": None}
+    pkg_l = pkg.lower()
+    pkg_norm = _norm_pkg(pkg_l)
+    segs = [re.sub(r"[^a-z0-9]", "", s) for s in pkg_l.split(".") if len(s) >= 6]
+    segs_norm = [re.sub(r"[^a-z0-9]", "", _norm_pkg(s)) for s in pkg_l.split(".") if len(s) >= 6]
+
+    for ref_pkg, entry in registry.items():
+        ref_l = ref_pkg.lower()
+        if pkg_l == ref_l:
+            return {"lookalike_package": False, "lookalike_target": None}
+        if abs(len(pkg_norm) - len(ref_l)) <= 2 and _levenshtein(pkg_norm, _norm_pkg(ref_l)) <= 2:
+            return {"lookalike_package": True, "lookalike_target": ref_pkg, "matched_app": entry.get("publisher")}
+        tokens = BRAND_TOKENS.get(ref_pkg) or tuple(
+            a.replace(" ", "") for a in entry.get("aliases", []) if len(a) >= 7
+        )
+        for tok in tokens:
+            max_d = 2 if len(tok) >= 8 else 1
+            for s, sn in zip(segs, segs_norm):
+                if abs(len(sn) - len(tok)) <= max_d and (_levenshtein(sn, tok) <= max_d or _levenshtein(s, tok) <= max_d):
+                    return {"lookalike_package": True, "lookalike_target": ref_pkg, "matched_app": entry.get("publisher")}
+    return {"lookalike_package": False, "lookalike_target": None}
+
+
 def check_official_signer(facts: dict, signers: dict | None = None) -> dict:
     """Check whether an app claiming an official package or name carries the verified signer cert."""
     registry = signers or VERIFIED_SIGNERS
