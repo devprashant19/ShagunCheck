@@ -185,6 +185,60 @@ def handler(event, _ctx):
                 pass
         return send(202, {"scanId": scan_id, "practice": practice})
 
+    if method == "POST" and path == "/scans/batch":
+        try:
+            body = _json_body(event)
+            raw_items = list(body.get("items") or [])
+        except (ValueError, TypeError, AttributeError):
+            return send(400, {"error": "items list is required"})
+        if not raw_items or len(raw_items) > 10:
+            return send(400, {"error": "provide between 1 and 10 items"})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        signers = load_signers(tbl)
+        results_out = []
+        to_dispatch = []
+        for idx, entry in enumerate(raw_items):
+            try:
+                if not isinstance(entry, dict):
+                    raise ValueError("item must be object")
+                name = str(entry.get("name", f"file-{idx + 1}.apk"))[:120]
+                sha = str(entry.get("sha256", "")).strip().lower()
+                practice = bool(entry.get("practice", False)) or sha == PRACTICE_SHA256
+                if sha and SHA256.fullmatch(sha):
+                    if practice:
+                        res = {"verdict": "danger_signs", "rules": ["SMS_ACCESS", "LURE_NAME_WITH_SMS", "PRACTICE_SIMULATION"], "score": 8, "rules_version": RULES_VERSION, "practice": True}
+                        results_out.append({"scanId": sha[:32], "name": name, "status": "done", "skipped_upload": True, "practice": True, "result": res, "explanation": explain(res)})
+                        continue
+                    cached = tbl.get_item(Key={"pk": f"CACHE#{sha}#{RULES_VERSION}", "sk": "RESULT"}).get("Item")
+                    if cached and "facts" in cached:
+                        res = evaluate({**cached["facts"], "name": name}, signers=signers)
+                        results_out.append({"scanId": sha[:32], "name": name, "status": "done", "skipped_upload": True, "cached": True, "result": res, "explanation": explain(res)})
+                        continue
+                scan_id = str(entry.get("scanId", ""))
+                if not ID.fullmatch(scan_id):
+                    raise ValueError("bad scanId")
+                payload = {"scanId": scan_id, "key": f"incoming/{scan_id}", "name": name, "practice": practice, "ref_id": ref_id}
+                to_dispatch.append(payload)
+                results_out.append({"scanId": scan_id, "name": name, "status": "queued", "practice": practice})
+            except Exception:
+                bad_res = {"verdict": "could_not_check", "rules": []}
+                results_out.append({"scanId": str(entry.get("scanId", "")) if isinstance(entry, dict) else "", "name": str(entry.get("name", f"file-{idx + 1}"))[:120] if isinstance(entry, dict) else f"file-{idx + 1}", "status": "done", "result": bad_res, "explanation": explain(bad_res)})
+        if to_dispatch:
+            batch_arn = os.environ.get("BATCH_MACHINE")
+            if batch_arn:
+                boto3.client("stepfunctions").start_execution(
+                    stateMachineArn=batch_arn, name=f"batch-{uuid.uuid4().hex[:24]}", input=json.dumps({"items": to_dispatch})
+                )
+            elif os.environ.get("QUEUE_URL"):
+                sqs_c = boto3.client("sqs")
+                for p in to_dispatch:
+                    sqs_c.send_message(QueueUrl=os.environ["QUEUE_URL"], MessageBody=json.dumps(p))
+            elif os.environ.get("MACHINE"):
+                sfn = boto3.client("stepfunctions")
+                for p in to_dispatch:
+                    sfn.start_execution(stateMachineArn=os.environ["MACHINE"], name=p["scanId"], input=json.dumps(p))
+        return send(202, {"batchId": uuid.uuid4().hex[:16], "items": results_out})
+
     if method == "POST" and path == "/scans/lookup":
         try:
             body = _json_body(event)
