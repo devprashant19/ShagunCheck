@@ -267,3 +267,72 @@ def test_f54_polly_ssml_digit_by_digit_and_validation(monkeypatch):
         None,
     )
     assert bad["statusCode"] == 400
+
+
+def test_f41_f43_feedback_queue_iam_operator_and_audit_log(monkeypatch):
+    """F41 queues feedback without altering verdicts; F43 restricts queue reads/resolves to IAM operators and logs audits."""
+    import importlib.util
+    import json
+
+    import boto3
+    import moto
+
+    spec = importlib.util.spec_from_file_location("api_handler_fb", ROOT / "api" / "handler.py")
+    assert spec and spec.loader
+    api_handler = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(api_handler)
+
+    with moto.mock_aws():
+        ddb = boto3.resource("dynamodb", region_name="ap-south-1")
+        tbl = ddb.create_table(
+            TableName="shagun-test",
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}, {"AttributeName": "sk", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        sid = "c" * 32
+        tbl.put_item(Item={"pk": f"SCAN#{sid}", "sk": "RESULT", "status": "done", "result": {"verdict": "danger_signs"}})
+        monkeypatch.setenv("TABLE", "shagun-test")
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+
+        # 1. Public user submits negative feedback with phone PII -> queued, PII stripped, scan verdict NEVER changes
+        post_resp = api_handler.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/feedback",
+                "headers": {},
+                "body": json.dumps({"scanId": sid, "helpful": False, "verdict": "danger_signs", "note": "call +919876543210 wrong"}),
+            },
+            None,
+        )
+        assert post_resp["statusCode"] == 201
+        fb_body = json.loads(post_resp["body"])
+        assert fb_body["verdict_changed"] is False
+        fid = fb_body["feedbackId"]
+        assert tbl.get_item(Key={"pk": f"SCAN#{sid}", "sk": "RESULT"})["Item"]["result"]["verdict"] == "danger_signs"
+
+        # 2. Unauthenticated GET /feedback or resolve -> 403
+        unauth = api_handler.handler({"httpMethod": "GET", "resource": "/feedback", "headers": {}}, None)
+        assert unauth["statusCode"] == 403
+
+        # 3. IAM operator GET /feedback and POST /feedback/{id}/resolve -> 200 + OP_AUDIT# log written
+        iam_ctx = {"identity": {"userArn": "arn:aws:iam::345243241455:role/Operator"}}
+        op_list = api_handler.handler({"httpMethod": "GET", "resource": "/feedback", "headers": {}, "requestContext": iam_ctx}, None)
+        assert op_list["statusCode"] == 200
+        rows = json.loads(op_list["body"])["feedback"]
+        assert len(rows) == 1 and "[REDACTED]" in rows[0]["note"]
+
+        res_resp = api_handler.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/feedback/{id}/resolve",
+                "pathParameters": {"id": fid},
+                "headers": {},
+                "requestContext": iam_ctx,
+                "body": json.dumps({"reviewer": "prashant", "action": "kept_verdict"}),
+            },
+            None,
+        )
+        assert res_resp["statusCode"] == 200 and json.loads(res_resp["body"])["logged"] is True
+        audits = tbl.scan(FilterExpression="begins_with(pk, :p)", ExpressionAttributeValues={":p": "OP_AUDIT#"})["Items"]
+        assert len(audits) == 1 and audits[0]["target"] == fid
