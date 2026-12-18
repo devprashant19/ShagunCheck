@@ -19,6 +19,7 @@ export function AwsShowcase() {
   const [cat, setCat] = useState("wedding_apk");
   const [snip, setSnip] = useState("");
   const [repMsg, setRepMsg] = useState("");
+  const [opMsg, setOpMsg] = useState("");
 
   useEffect(() => {
     fetch("/results.json").then((r) => r.json()).then(setAcc).catch(() => {});
@@ -185,6 +186,31 @@ export function AwsShowcase() {
                 {reports.slice(0, 3).map((r) => <li key={r.reportId}>[{r.category}] {r.text_snippet}</li>)}
               </ul>
             )}
+          </div>
+          <div className="card card-raised" style={{ padding: 18 }} data-testid="feature-F43">
+            <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
+              <Server size={17} /> Operator Console (IAM-Gated)
+            </h3>
+            <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
+              Review queue (<code className="mono">GET /feedback</code>) and approval logs (<code className="mono">OP_AUDIT#</code>) enforce AWS IAM SigV4 — browsers without operator credentials receive <code className="mono">403</code>.
+            </p>
+            <button
+              type="button"
+              className="btn"
+              style={{ marginTop: 10, width: "100%" }}
+              onClick={async () => {
+                setOpMsg("");
+                try {
+                  const res = await apiJson<{ feedback: unknown[] }>("/feedback");
+                  setOpMsg(`Operator session verified: ${res.feedback.length} feedback item(s) loaded.`);
+                } catch {
+                  setOpMsg("Blocked (403 IAM Required): Operator feedback queue stays hidden without AWS IAM SigV4.");
+                }
+              }}
+            >
+              Verify Operator Queue Access
+            </button>
+            {opMsg && <p style={{ fontSize: "0.82rem", marginTop: 6, fontWeight: 600 }}>{opMsg}</p>}
           </div>
         </div>
       </section>

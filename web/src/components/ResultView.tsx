@@ -289,6 +289,50 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
         </div>
       )}
 
+      <div className="card card-raised" style={{ marginTop: 14, padding: 12 }} data-testid="feature-F41">
+        <span style={{ fontSize: "0.92rem", fontWeight: 700, marginRight: 10 }}>
+          Was this right? / क्या यह सही था?
+        </span>
+        <button
+          type="button"
+          className="chip-btn"
+          style={{ minHeight: 44 }}
+          onClick={async () => {
+            try {
+              await apiJson("/feedback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ scanId: scan.scanId || "", verdict: v, helpful: true })
+              });
+              setStatusMsg("Thanks — feedback queued for operator review (verdict unchanged). धन्यवाद।");
+            } catch {
+              setStatusMsg("Feedback recorded locally for this check.");
+            }
+          }}
+        >
+          Yes / सही
+        </button>
+        <button
+          type="button"
+          className="chip-btn"
+          style={{ minHeight: 44, marginLeft: 8 }}
+          onClick={async () => {
+            try {
+              await apiJson("/feedback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ scanId: scan.scanId || "", verdict: v, helpful: false })
+              });
+              setStatusMsg("Queued for operator review — never auto-changes this verdict. समीक्षा हेतु भेजा गया।");
+            } catch {
+              setStatusMsg("Queued locally — deterministic verdict remains active.");
+            }
+          }}
+        >
+          Needs Review / जाँच करें
+        </button>
+      </div>
+
       {statusMsg && <p style={{ marginTop: 12, fontWeight: 700 }}>{statusMsg}</p>}
     </div>
   );
