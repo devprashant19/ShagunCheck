@@ -1,7 +1,10 @@
 """Static extraction only. The file is parsed, never installed or executed."""
 import hashlib
 import json
+import os
 import re
+import shutil
+import tempfile
 import zipfile
 
 MAX_UNPACKED = 400 * 1024 * 1024
@@ -12,6 +15,10 @@ IGNORE = ("android.com", "google.com", "w3.org", "apache.org", "googleapis.com")
 NS = "{http://schemas.android.com/apk/res/android}"
 
 
+class EncryptedArchiveError(ValueError):
+    """Raised when an archive contains password-encrypted entries that cannot be inspected."""
+
+
 def check_zip(path):
     with zipfile.ZipFile(path) as z:  # raises BadZipFile for non-archives
         infos = z.infolist()
@@ -20,6 +27,28 @@ def check_zip(path):
 
 
 def extract(path: str, name: str) -> dict:
+    check_zip(path)
+    with open(path, "rb") as f:
+        outer_sha = hashlib.file_digest(f, "sha256").hexdigest()
+    with zipfile.ZipFile(path) as z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if any(i.flag_bits & 0x1 for i in infos):
+            raise EncryptedArchiveError("password-protected archive cannot be inspected")
+        names = {i.filename for i in infos}
+        if "AndroidManifest.xml" not in names:
+            apks = [i for i in infos if i.filename.lower().endswith(".apk")]
+            if not apks:
+                raise ValueError("not a readable APK")
+            target = max(apks, key=lambda i: i.file_size)
+            with tempfile.TemporaryDirectory() as d:
+                inner_path = os.path.join(d, "inner.apk")
+                with z.open(target) as src, open(inner_path, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                return _extract_apk(inner_path, name, wrapped_zip=True, file_sha=outer_sha)
+    return _extract_apk(path, name, wrapped_zip=False, file_sha=outer_sha)
+
+
+def _extract_apk(path: str, name: str, wrapped_zip: bool = False, file_sha: str | None = None) -> dict:
     check_zip(path)
     from androguard.core.apk import APK
     from loguru import logger
@@ -45,8 +74,10 @@ def extract(path: str, name: str) -> dict:
                     dex_hashes.append(hashlib.sha256(data).hexdigest())
                 bot = bot or bool(BOT.search(data))
                 hosts |= {m.decode() for m in URL.findall(data)}
-    with open(path, "rb") as f:
-        sha = hashlib.file_digest(f, "sha256").hexdigest()
+    sha = file_sha
+    if not sha:
+        with open(path, "rb") as f:
+            sha = hashlib.file_digest(f, "sha256").hexdigest()
     ders = apk.get_certificates_der_v3() or apk.get_certificates_der_v2()
     if not ders:  # v1-only signatures
         ders = [apk.get_certificate_der(s) for s in apk.get_signature_names()]
@@ -71,6 +102,7 @@ def extract(path: str, name: str) -> dict:
         "notification_listener": notif,
         "has_launcher": has_launcher,
         "embedded_apk": embedded,
+        "wrapped_zip": wrapped_zip,
         "telegram_bot": bot,
         "certs": sorted({hashlib.sha256(c).hexdigest() for c in ders}),
         "hosts": sorted(h for h in hosts if not h.endswith(IGNORE))[:50],

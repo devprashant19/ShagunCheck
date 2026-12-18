@@ -235,7 +235,10 @@ def failed(event, _ctx):
     gd_status = event.get("gd_status") or _read_gd_tag(event.get("key"))
     practice = bool(event.get("practice"))
     ref_id = str(event.get("ref_id") or getattr(_ctx, "aws_request_id", ""))[:64]
-    result = merge_second_signal({"verdict": "could_not_check", "rules": []}, gd_status)
+    err = event.get("error") or {}
+    err_text = f"{err.get('Error', '')} {err.get('Cause', '')}".lower()
+    fail_rules = ["ENCRYPTED_ARCHIVE"] if ("encryptedarchiveerror" in err_text or "password-protected archive" in err_text) else []
+    result = merge_second_signal({"verdict": "could_not_check", "rules": fail_rules}, gd_status)
     save(
         event["scanId"],
         pk_prefix="PRAC#" if practice else "SCAN#",

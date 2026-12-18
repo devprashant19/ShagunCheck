@@ -15,6 +15,7 @@ RULES = [  # id, points, test
     ("NOTIFICATION_LISTENER", 2, lambda f: f["notification_listener"]),
     ("NO_LAUNCHER_ICON", 2, lambda f: not f["has_launcher"]),
     ("EMBEDDED_APK", 2, lambda f: f["embedded_apk"]),
+    ("ZIP_WRAPPED_APK", 3, lambda f: bool(f.get("wrapped_zip"))),
     ("TELEGRAM_BOT", 3, lambda f: f["telegram_bot"]),
     ("CAN_INSTALL_APPS", 1, lambda f: INSTALL in f["permissions"]),
     ("SCREEN_OVERLAY", 2, lambda f: OVERLAY in f["permissions"]),

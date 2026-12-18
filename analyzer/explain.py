@@ -5,6 +5,7 @@ TEXT = {
  "NOTIFICATION_LISTENER": ("It can read your notifications.", "यह आपकी सूचनाएँ पढ़ सकता है।"),
  "NO_LAUNCHER_ICON": ("It has no app icon, so it can stay hidden.", "इसका कोई आइकन नहीं है, इसलिए यह छिपा रह सकता है।"),
  "EMBEDDED_APK": ("It carries a second app inside.", "इसके अंदर एक और ऐप छिपा है।"),
+ "ZIP_WRAPPED_APK": ("An Android installer (.apk) is hidden inside a ZIP archive.", "ZIP फ़ाइल के अंदर एक Android इंस्टॉलर (.apk) छिपाकर भेजा गया है।"),
  "TELEGRAM_BOT": ("It contains a link to a Telegram bot.", "इसमें Telegram बॉट का पता है।"),
  "CAN_INSTALL_APPS": ("It can ask to install more apps.", "यह और ऐप इंस्टॉल करने को कह सकता है।"),
  "SCREEN_OVERLAY": ("It can draw over other apps, which can hide fake screens.", "यह दूसरे ऐप के ऊपर स्क्रीन दिखा सकता है।"),
@@ -14,6 +15,7 @@ TEXT = {
 }
 EXTRA_TEXT = {
  "GUARDDUTY_THREATS_FOUND": ("AWS GuardDuty Malware Protection flagged threats in this file.", "AWS GuardDuty मालवेयर सुरक्षा ने इस फ़ाइल में खतरा पाया।"),
+ "ENCRYPTED_ARCHIVE": ("This ZIP archive is password-protected, so it cannot be inspected. Do not open or install files from it.", "यह ZIP फ़ाइल पासवर्ड से लॉक है, इसलिए इसकी जाँच नहीं हो सकी। इसमें से कोई भी फ़ाइल न खोलें और न इंस्टॉल करें।"),
  "PRACTICE_SIMULATION": ("Practice simulation file — kept strictly out of public threat counts.", "यह अभ्यास सिमुलेशन फ़ाइल है — इसे सार्वजनिक आँकड़ों से अलग रखा गया है।"),
 }
 HEAD = {
