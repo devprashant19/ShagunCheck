@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: Shagun Check API
+  version: "1.1.0"
+  description: >
+    Hindi-first serverless API for checking suspicious Android APKs and helping victims
+    recover during the first hour. Verdicts are decided exclusively by deterministic
+    rules in analyzer/rules.py.
+servers:
+  - url: https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod
+    description: Deployed dev stage in us-east-1
+paths:
+  /uploads:
+    post:
+      summary: Create a presigned S3 POST upload URL (expires in 5 minutes; object deleted within 24h)
+      responses:
+        "201":
+          description: Presigned upload credentials created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scanId, upload]
+                properties:
+                  scanId: { type: string, pattern: "^[0-9a-f]{32}$" }
+                  upload: { type: object }
+  /scans/lookup:
+    post:
+      summary: Check whether an APK SHA-256 hash is already known before uploading bytes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256]
+              properties:
+                sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+                name: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Hash lookup result
+        "400":
+          description: Invalid sha256 input
+  /scans:
+    post:
+      summary: Enqueue an uploaded object for asynchronous isolated analysis + GuardDuty scan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scanId]
+              properties:
+                scanId: { type: string, pattern: "^[0-9a-f]{32}$" }
+                name: { type: string, maxLength: 120 }
+      responses:
+        "202":
+          description: Scan queued
+        "400":
+          description: Invalid scanId input
+  /scans/{id}:
+    get:
+      summary: Poll scan status and bilingual verdict
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+      responses:
+        "200":
+          description: Running or completed scan result
+        "400":
+          description: Invalid scanId
+    delete:
+      summary: Immediately delete the caller's uploaded file from S3 and its SCAN# record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+      responses:
+        "200":
+          description: Deleted upload and scan record
+        "400":
+          description: Invalid scanId
+  /reports/pdf:
+    post:
+      summary: Render a bilingual Hindi+English police/bank complaint pack PDF (non-persistent PII, expiring S3 URL)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scanId: { type: string }
+                complainant_name: { type: string, maxLength: 240 }
+                bank_name: { type: string, maxLength: 240 }
+                utr: { type: string, maxLength: 240 }
+                amount: { type: string, maxLength: 240 }
+                incident_date: { type: string, maxLength: 240 }
+                app_name: { type: string, maxLength: 240 }
+                notes: { type: string, maxLength: 240 }
+      responses:
+        "201":
+          description: Expiring presigned PDF URL (15 minutes)
+        "400":
+          description: Invalid input
+  /voice:
+    post:
+      summary: Synthesize Hindi or Indian English voice audio via Amazon Polly Kajal neural
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 600 }
+                lang: { type: string, enum: [hi, en] }
+      responses:
+        "200":
+          description: Base64 MP3 audio
+        "400":
+          description: Empty or invalid text

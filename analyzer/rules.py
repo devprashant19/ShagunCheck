@@ -1,5 +1,6 @@
 """Deterministic verdict. No model is involved. Never outputs "safe"."""
 import re
+from official_signers import check_official_signer
 
 RULES_VERSION = "2026.12-2"
 LURE = re.compile(r"(wedding|invit|shaadi|shadi|vivah|marriage|challan|parivah|parivh|rto|kisan|kyc|reward|courier|bill|sbl|sbi)", re.I)
@@ -18,13 +19,16 @@ RULES = [  # id, points, test
     ("CAN_INSTALL_APPS", 1, lambda f: INSTALL in f["permissions"]),
     ("SCREEN_OVERLAY", 2, lambda f: OVERLAY in f["permissions"]),
     ("STAGED_DROPPER", 3, lambda f: f["embedded_apk"] and INSTALL in f["permissions"]),
+    ("FAKE_OFFICIAL_SIGNER", 6, lambda f: f.get("_official_signer_verified") is False),
 ]
 CAUTION_THRESHOLD = 3
 THRESHOLD = 6
 
 
-def evaluate(facts: dict) -> dict:
-    fired = [(i, p) for i, p, test in RULES if test(facts)]
+def evaluate(facts: dict, signers: dict | None = None) -> dict:
+    signer_info = check_official_signer(facts, signers=signers)
+    enriched = {**facts, "_official_signer_verified": signer_info["official_signer_verified"]}
+    fired = [(i, p) for i, p, test in RULES if test(enriched)]
     score = sum(p for _, p in fired)
     if score >= THRESHOLD:
         verdict = "danger_signs"
@@ -32,7 +36,11 @@ def evaluate(facts: dict) -> dict:
         verdict = "caution"
     else:
         verdict = "none_found"
-    return {"verdict": verdict, "score": score, "rules": [i for i, _ in fired], "rules_version": RULES_VERSION}
+    out = {"verdict": verdict, "score": score, "rules": [i for i, _ in fired], "rules_version": RULES_VERSION}
+    if signer_info["official_signer_verified"] is not None:
+        out["official_signer_verified"] = signer_info["official_signer_verified"]
+        out["official_publisher"] = signer_info["matched_app"]
+    return out
 
 
 def merge_second_signal(result: dict, gd_status: str | None) -> dict:

@@ -7,6 +7,7 @@ import tempfile
 import time
 import boto3
 from explain import explain
+from official_signers import load_signers
 from rules import RULES_VERSION, evaluate, merge_second_signal
 
 
@@ -52,6 +53,9 @@ def _analyze_sample_zip(event):
                 shutil.copyfileobj(src, dst)
         facts = extract(apk_path, event.get("name", entry.filename))
     s3.put_object(Bucket=bucket, Key=facts_key, Body=json.dumps(facts).encode(), ServerSideEncryption="AES256")
+    res = evaluate(facts)
+    s3.put_object(Bucket=bucket, Key=f"eval/features/{sha256}.json",
+                  Body=json.dumps({"facts": facts, "result": res}).encode(), ServerSideEncryption="AES256")
     return {"sha256": sha256, "facts": facts, "cached": False}
 
 
@@ -72,12 +76,13 @@ def analyze(event, _ctx):
                 cached_item = table().get_item(Key={"pk": f"CACHE#{sha}#{RULES_VERSION}", "sk": "RESULT"}).get("Item")
             except Exception:
                 cached_item = None
+        signers = load_signers(table())
         if cached_item and "facts" in cached_item:
             facts = {**cached_item["facts"], "name": name}
             return {"scanId": event["scanId"], "key": event["key"], "facts": facts,
-                    "result": evaluate(facts), "cached": True}
+                    "result": evaluate(facts, signers=signers), "cached": True}
         facts = extract(apk_path, name)
-    return {"scanId": event["scanId"], "key": event["key"], "facts": facts, "result": evaluate(facts), "cached": False}
+    return {"scanId": event["scanId"], "key": event["key"], "facts": facts, "result": evaluate(facts, signers=signers), "cached": False}
 
 
 def _read_gd_tag(key: str | None) -> str | None:

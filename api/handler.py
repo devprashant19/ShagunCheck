@@ -1,27 +1,74 @@
-import base64, json, os, re, uuid, boto3
+import base64
+import json
+import os
+import re
+import sys
+import uuid
+from pathlib import Path
+import boto3
 from botocore.config import Config
+from botocore.exceptions import ClientError
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+from explain import explain
+from official_signers import load_signers
+from pdf_pack import build_complaint_pdf
+from rules import RULES_VERSION, evaluate
+from sqs_worker import sqs_worker  # noqa: F401
+
 ID = re.compile(r"[0-9a-f]{32}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 MAX_BYTES = 100 * 1024 * 1024
+
 
 def s3_client():
     # regional endpoint, so browser uploads are not redirected (which breaks CORS)
     region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
-    return boto3.client("s3", region_name=region, endpoint_url=f"https://s3.{region}.amazonaws.com",
-                        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
+    return boto3.client(
+        "s3",
+        region_name=region,
+        endpoint_url=f"https://s3.{region}.amazonaws.com",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
+
 
 def reply(code, body):
-    return {"statusCode": code,
-            "headers": {"Access-Control-Allow-Origin": os.environ.get("ALLOW_ORIGIN", "*"),
-                        "Content-Type": "application/json"},
-            "body": json.dumps(body, default=int, ensure_ascii=False)}
+    return {
+        "statusCode": code,
+        "headers": {
+            "Access-Control-Allow-Origin": os.environ.get("ALLOW_ORIGIN", "*"),
+            "Content-Type": "application/json",
+        },
+        "body": json.dumps(body, default=int, ensure_ascii=False),
+    }
+
+
+def _related_count(tbl, facts: dict, signers: dict) -> int:
+    ignore = {c.strip() for c in os.environ.get("IGNORE_CERTS", "").split(",") if c.strip()}
+    found = [("cert", c) for c in facts.get("certs", []) if c not in ignore] + [("host", h) for h in facts.get("hosts", [])]
+    related = set()
+    sha = facts.get("sha256", "")
+    for kind, val in found:
+        rows = tbl.query(KeyConditionExpression="pk = :p", ExpressionAttributeValues={":p": f"IND#{kind}#{val}"}, Limit=25).get("Items", [])
+        related |= {r["sk"] for r in rows if r["sk"] != sha}
+    return len(related)
+
 
 def handler(event, _ctx):
     method, path = event["httpMethod"], event["resource"]
     if method == "POST" and path == "/uploads":
         scan_id = uuid.uuid4().hex
-        post = s3_client().generate_presigned_post(os.environ["BUCKET"], f"incoming/{scan_id}",
-            Conditions=[["content-length-range", 1, MAX_BYTES]], ExpiresIn=300)
+        post = s3_client().generate_presigned_post(
+            os.environ["BUCKET"],
+            f"incoming/{scan_id}",
+            Conditions=[["content-length-range", 1, MAX_BYTES]],
+            ExpiresIn=300,
+        )
         return reply(201, {"scanId": scan_id, "upload": post})
+
     if method == "POST" and path == "/scans":
         try:
             body = json.loads(event.get("body") or "{}")
@@ -41,14 +88,91 @@ def handler(event, _ctx):
             except sfn.exceptions.ExecutionAlreadyExists:
                 pass
         return reply(202, {"scanId": scan_id})
+
+    if method == "POST" and path == "/scans/lookup":
+        try:
+            body = json.loads(event.get("body") or "{}")
+            sha = str(body["sha256"]).strip().lower()
+            name = str(body.get("name", ""))[:120]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return reply(400, {"error": "sha256 is required"})
+        if not SHA256.fullmatch(sha):
+            return reply(400, {"error": "bad sha256"})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        cached = tbl.get_item(Key={"pk": f"CACHE#{sha}#{RULES_VERSION}", "sk": "RESULT"}).get("Item")
+        if not cached or "facts" not in cached:
+            return reply(200, {"hit": False})
+        facts = {**cached["facts"], "name": name}
+        signers = load_signers(tbl)
+        result = evaluate(facts, signers=signers)
+        explanation = explain(result)
+        return reply(
+            200,
+            {
+                "hit": True,
+                "skipped_upload": True,
+                "cached": True,
+                "status": "done",
+                "scanId": sha[:32],
+                "result": result,
+                "explanation": explanation,
+                "related": _related_count(tbl, facts, signers),
+            },
+        )
+
     if method == "GET" and path == "/scans/{id}":
         scan_id = event["pathParameters"]["id"]
         if not ID.fullmatch(scan_id):
             return reply(400, {"error": "bad scanId"})
-        item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}).get("Item")
+        item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(
+            Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}
+        ).get("Item")
         if not item:
             return reply(200, {"status": "running"})
-        return reply(200, {k: item[k] for k in ("status", "result", "explanation", "reworded", "related", "guardduty_status", "cached") if k in item})
+        keys = ("status", "result", "explanation", "reworded", "related", "guardduty_status", "cached")
+        return reply(200, {k: item[k] for k in keys if k in item})
+
+    if method == "DELETE" and path == "/scans/{id}":
+        scan_id = event["pathParameters"]["id"]
+        if not ID.fullmatch(scan_id):
+            return reply(400, {"error": "bad scanId"})
+        try:
+            s3_client().delete_object(Bucket=os.environ["BUCKET"], Key=f"incoming/{scan_id}")
+        except ClientError:
+            pass
+        boto3.resource("dynamodb").Table(os.environ["TABLE"]).delete_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"})
+        return reply(200, {"deleted": True, "scanId": scan_id})
+
+    if method == "POST" and path == "/reports/pdf":
+        try:
+            body = json.loads(event.get("body") or "{}")
+            if not isinstance(body, dict):
+                raise ValueError("object expected")
+        except (ValueError, TypeError):
+            return reply(400, {"error": "valid json object is required"})
+        scan_item = None
+        scan_id = str(body.get("scanId", "")).strip()
+        if scan_id:
+            if not ID.fullmatch(scan_id):
+                return reply(400, {"error": "bad scanId"})
+            scan_item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(
+                Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}
+            ).get("Item")
+        clean = {
+            k: str(body.get(k, "")).strip()[:240]
+            for k in ("complainant_name", "bank_name", "utr", "amount", "incident_date", "app_name", "notes")
+        }
+        pdf_bytes = build_complaint_pdf(clean, scan_item=scan_item)
+        key = f"reports/{uuid.uuid4().hex}.pdf"
+        s3 = s3_client()
+        s3.put_object(Bucket=os.environ["BUCKET"], Key=key, Body=pdf_bytes, ContentType="application/pdf")
+        url = s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": os.environ["BUCKET"], "Key": key, "ResponseContentDisposition": 'attachment; filename="shagun-complaint-pack.pdf"'},
+            ExpiresIn=900,
+        )
+        return reply(201, {"url": url, "key": key, "expiresIn": 900, "filename": "shagun-complaint-pack.pdf"})
+
     if method == "POST" and path == "/voice":
         try:
             body = json.loads(event.get("body") or "{}")
@@ -62,23 +186,5 @@ def handler(event, _ctx):
             VoiceId="Kajal", Engine="neural", LanguageCode=lang, OutputFormat="mp3", Text=text
         )["AudioStream"].read()
         return reply(200, {"audio_b64": base64.b64encode(audio).decode("ascii"), "contentType": "audio/mpeg"})
+
     return reply(404, {"error": "not found"})
-
-
-def sqs_worker(event, _ctx):
-    """Consume buffered scan requests from SQS and start idempotent Step Functions executions."""
-    sfn = boto3.client("stepfunctions")
-    failures = []
-    for rec in event.get("Records", []):
-        try:
-            payload = json.loads(rec["body"])
-            scan_id = str(payload["scanId"])
-            if not ID.fullmatch(scan_id):
-                raise ValueError("bad scanId")
-            try:
-                sfn.start_execution(stateMachineArn=os.environ["MACHINE"], name=scan_id, input=json.dumps(payload))
-            except sfn.exceptions.ExecutionAlreadyExists:
-                pass
-        except Exception:
-            failures.append({"itemIdentifier": rec["messageId"]})
-    return {"batchItemFailures": failures}

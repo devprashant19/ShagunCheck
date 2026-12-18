@@ -47,7 +47,7 @@
       font: 20px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      max-width: 38rem;
+      max-width: 40rem;
       margin: 0 auto;
       padding: 1.25rem;
     }
@@ -64,39 +64,28 @@
     .verdict-danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
     .verdict-caution { background: var(--caution-bg); border-color: var(--caution-bd); color: var(--caution-fg); }
     .verdict-none { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-fg); }
-    button, .btn-link, input[type="file"] {
+    button, .btn-link, input[type="file"], input[type="text"], textarea {
       display: inline-block;
       font: inherit;
-      font-weight: 600;
       min-height: 48px;
       padding: .65rem 1.1rem;
       border-radius: 10px;
       border: 2px solid var(--border);
-      cursor: pointer;
-      text-decoration: none;
       margin: .35rem .35rem .35rem 0;
-    }
-    button.primary, .btn-link.primary {
-      background: var(--accent);
-      color: var(--accent-fg);
-      border-color: var(--accent);
-    }
-    button.danger {
-      background: var(--danger-bd);
-      color: #ffffff;
-      border-color: var(--danger-bd);
-    }
-    button.secondary, .btn-link.secondary {
-      background: transparent;
+      background: var(--bg);
       color: var(--fg);
     }
+    button, .btn-link, input[type="file"] { font-weight: 600; cursor: pointer; text-decoration: none; }
+    input[type="file"], input[type="text"], textarea { width: 100%; }
+    button.primary, .btn-link.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    button.danger { background: var(--danger-bd); color: #ffffff; border-color: var(--danger-bd); }
+    button.secondary, .btn-link.secondary { background: transparent; color: var(--fg); }
     button:disabled { opacity: .6; cursor: not-allowed; }
     :focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
-    input[type="file"] { width: 100%; background: var(--bg); color: var(--fg); }
     .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
     .hidden { display: none !important; }
     .step-badge { font-weight: 700; font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    label { display: block; font-weight: 600; margin-top: .5rem; }
   </style>
 </head>
 <body>
@@ -107,13 +96,14 @@
     </header>
 
     <section id="checker-view" class="card" aria-labelledby="upload-heading">
-      <h2 id="upload-heading">Choose file / फ़ाइल चुनें</h2>
-      <label for="f">Select the downloaded .apk file (डायलॉग में .apk चुनें):</label>
+      <h2 id="upload-heading">Check APK File / फ़ाइल जाँचें</h2>
+      <label for="f">Select the downloaded .apk file (from Downloads / WhatsApp, or on another phone):</label>
       <input type="file" id="f" aria-describedby="upload-help">
-      <p id="upload-help">Nothing is installed or run. कोई भी ऐप इंस्टॉल या चलाया नहीं जाता।</p>
+      <p id="upload-help">Nothing is installed or run. Known files are checked by SHA-256 hash without uploading. कोई भी ऐप इंस्टॉल या चलाया नहीं जाता।</p>
       <div class="actions">
         <button id="go" class="primary" type="button">Check / जाँचें</button>
         <button id="open-help-direct" class="secondary" type="button">I already installed it / मैंने इंस्टॉल कर लिया है</button>
+        <button id="open-pdf-direct" class="secondary" type="button">Police / Bank Complaint PDF / शिकायत PDF</button>
       </div>
     </section>
 
@@ -124,9 +114,33 @@
       <button id="listen-en" class="secondary" type="button">Listen (English)</button>
       <button id="share-btn" class="primary" type="button">Warn Family / परिवार को सावधान करें</button>
       <button id="installed-btn" class="danger" type="button">I already installed it / मैंने इसे पहले ही इंस्टॉल कर लिया है</button>
+      <button id="pdf-btn" class="secondary" type="button">Make Complaint PDF / शिकायत PDF बनाएँ</button>
+      <button id="delete-btn" class="secondary" type="button">Delete my upload now / अपलोड अभी हटाएँ</button>
     </section>
 
-    <p id="share-status" role="status" aria-live="polite"></p>
+    <p id="action-status" role="status" aria-live="polite"></p>
+
+    <section id="pdf-panel" class="card hidden" aria-labelledby="pdf-heading">
+      <h2 id="pdf-heading">Police &amp; Bank Complaint Pack PDF / पुलिस व बैंक शिकायत पत्र</h2>
+      <p>Optional fields only — your details are put into your downloadable PDF and are never saved. केवल आपकी चुनी हुई जानकारी PDF में लिखी जाती है।</p>
+      <label for="c-name">Your Name / आपका नाम</label>
+      <input type="text" id="c-name" maxlength="120" placeholder="उदा. राजेश शर्मा">
+      <label for="c-bank">Bank Name / बैंक का नाम</label>
+      <input type="text" id="c-bank" maxlength="120" placeholder="State Bank of India">
+      <label for="c-utr">Transaction UTR / ट्रांज़ैक्शन नंबर</label>
+      <input type="text" id="c-utr" maxlength="60" placeholder="UTR / Reference ID">
+      <label for="c-amt">Amount (INR) / राशि (रुपये)</label>
+      <input type="text" id="c-amt" maxlength="40" placeholder="15000">
+      <label for="c-date">Date / तारीख</label>
+      <input type="text" id="c-date" maxlength="40" placeholder="2026-12-18">
+      <label for="c-notes">What happened / विवरण</label>
+      <textarea id="c-notes" rows="2" maxlength="240" placeholder="शादी निमंत्रण फ़ाइल भेजी गई थी"></textarea>
+      <div class="actions">
+        <button id="pdf-submit" class="primary" type="button">Generate PDF / PDF बनाएँ</button>
+        <button id="pdf-close" class="secondary" type="button">Close / बंद करें</button>
+      </div>
+      <p id="pdf-status" role="status" aria-live="polite"></p>
+    </section>
 
     <section id="wizard" class="card hidden" aria-labelledby="wiz-title" aria-live="polite">
       <p id="wiz-progress" class="step-badge"></p>

@@ -25,7 +25,8 @@ def handler(event, _ctx):
     if not SHA256.fullmatch(sha256):
         raise ValueError("valid 64-hex sha256 is required")
     bucket = os.environ["SAMPLES_BUCKET"]
-    key = f"zips/{sha256}.zip"
+    split = str((event or {}).get("set", "")).strip().lower()
+    key = f"{split}/{sha256}.zip" if split in ("develop", "test") else f"zips/{sha256}.zip"
     s3 = boto3.client("s3")
     try:
         s3.head_object(Bucket=bucket, Key=key)

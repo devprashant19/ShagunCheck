@@ -7,7 +7,7 @@ from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_apigateway as api
     aws_guardduty as gd, aws_iam as iam, aws_lambda as lam, aws_lambda_event_sources as les, aws_logs as logs,
     aws_s3 as s3, aws_s3_deployment as s3d, aws_secretsmanager as sm, aws_sns as sns,
     aws_sns_subscriptions as subs, aws_sqs as sqs, aws_stepfunctions as sfn,
-    aws_stepfunctions_tasks as tasks, aws_wafv2 as waf)
+    aws_stepfunctions_tasks as tasks, aws_wafv2 as waf, triggers)
 ROOT = Path(__file__).resolve().parents[1]
 AOSP_TEST_CERTS = ",".join([
     "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",  # AOSP testkey
@@ -175,30 +175,52 @@ class Shagun(Stack):
             encryption=sqs.QueueEncryption.SQS_MANAGED,
             dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
             removal_policy=data_removal)
-        queue_worker = fn("QueueWorker", "api", "handler.sqs_worker", {"MACHINE": machine.state_machine_arn})
+        queue_worker = fn("QueueWorker", "api", "sqs_worker.sqs_worker", {"MACHINE": machine.state_machine_arn})
         machine.grant_start_execution(queue_worker)
         queue_worker.add_event_source(les.SqsEventSource(scan_queue, batch_size=10, report_batch_item_failures=True))
 
-        api_fn = fn("Api", "api", "handler.handler", {
-            "MACHINE": machine.state_machine_arn,
-            "QUEUE_URL": scan_queue.queue_url,
-            "ALLOW_ORIGIN": origin,
-        })
-        uploads.grant_put(api_fn, "incoming/*"); table.grant_read_data(api_fn)
+        api_fn = lam.DockerImageFunction(self, "Api",
+            code=lam.DockerImageCode.from_image_asset(
+                str(ROOT), file="api/Dockerfile",
+                exclude=[".git", ".venv", "samples", "infra", "agent", "eval", "tests", "web", "ingest", "docs", "__pycache__"],
+            ),
+            memory_size=1024, timeout=Duration.seconds(30), tracing=lam.Tracing.ACTIVE,
+            environment={
+                **env,
+                "MACHINE": machine.state_machine_arn,
+                "QUEUE_URL": scan_queue.queue_url,
+                "ALLOW_ORIGIN": origin,
+                "IGNORE_CERTS": AOSP_TEST_CERTS,
+            })
+        uploads.grant_put(api_fn, "incoming/*")
+        uploads.grant_delete(api_fn, "incoming/*")
+        uploads.grant_read_write(api_fn, "reports/*")
+        table.grant_read_write_data(api_fn)
         machine.grant_start_execution(api_fn); scan_queue.grant_send_messages(api_fn)
         api_fn.add_to_role_policy(iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"]))
+
+        seed_signers = triggers.TriggerFunction(self, "SeedSigners",
+            runtime=lam.Runtime.PYTHON_3_12, handler="seed_signers.handler",
+            code=lam.Code.from_asset(str(ROOT / "analyzer"), exclude=["__pycache__", "Dockerfile"]),
+            timeout=Duration.seconds(30), environment={"TABLE": table.table_name})
+        table.grant_write_data(seed_signers)
         api = apigw.RestApi(self, "Http", cloud_watch_role=True,
             deploy_options=apigw.StageOptions(throttling_rate_limit=20, throttling_burst_limit=40,
                 tracing_enabled=True, metrics_enabled=True),
             default_cors_preflight_options=apigw.CorsOptions(
                 allow_origins=[origin],
-                allow_methods=["GET", "POST", "OPTIONS"],
+                allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
                 allow_headers=["Content-Type"],
             ))
         integ = apigw.LambdaIntegration(api_fn)
         api.root.add_resource("uploads").add_method("POST", integ)
-        scans = api.root.add_resource("scans"); scans.add_method("POST", integ)
-        scans.add_resource("{id}").add_method("GET", integ)
+        scans = api.root.add_resource("scans")
+        scans.add_method("POST", integ)
+        scans.add_resource("lookup").add_method("POST", integ)
+        scan_item = scans.add_resource("{id}")
+        scan_item.add_method("GET", integ)
+        scan_item.add_method("DELETE", integ)
+        api.root.add_resource("reports").add_resource("pdf").add_method("POST", integ)
         api.root.add_resource("voice").add_method("POST", integ)
         def vis(n): return {"cloudWatchMetricsEnabled": True, "metricName": n, "sampledRequestsEnabled": False}
         acl = waf.CfnWebACL(self, "Acl", scope="REGIONAL", default_action={"allow": {}}, visibility_config=vis("acl"),

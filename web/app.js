@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const api = (window.API || "").replace(/\/$/, "");
 let lastScan = null;
+let lastScanId = null;
+let lastUploaded = false;
 let lastName = "";
 let wizIdx = 0;
 
@@ -44,6 +46,13 @@ async function json(url, opts) {
   return r.json();
 }
 
+async function computeSha256(file) {
+  if (!window.crypto || !window.crypto.subtle) return null;
+  const buf = await file.arrayBuffer();
+  const digest = await window.crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
 function renderScan(s) {
   const out = $("out");
   out.innerHTML = "";
@@ -51,6 +60,16 @@ function renderScan(s) {
     : s.result && s.result.verdict === "caution" ? "verdict-caution" : "verdict-none";
   const box = document.createElement("div");
   box.className = "card " + cls;
+  if (s.skipped_upload) {
+    const p = document.createElement("p");
+    p.textContent = "Checked by file hash without uploading (mobile data saved). फ़ाइल हैश से बिना अपलोड किए जाँच पूरी हुई।";
+    box.append(p);
+  }
+  if (s.result && s.result.official_signer_verified === true) {
+    const p = document.createElement("p");
+    p.textContent = `Verified publisher signature: ${s.result.official_publisher}. प्रमाणपत्र असली प्रकाशक से मेल खाता है।`;
+    box.append(p);
+  }
   for (const lang of ["hi", "en"]) {
     const h = document.createElement("h2");
     h.textContent = s.explanation[lang].headline;
@@ -68,6 +87,8 @@ function renderScan(s) {
   }
   out.append(box);
   $("post-actions").classList.remove("hidden");
+  $("delete-btn").classList.toggle("hidden", !lastUploaded);
+  $("delete-btn").disabled = false;
   $("share-btn").focus();
 }
 
@@ -126,17 +147,42 @@ $("go").onclick = async () => {
     return;
   }
   lastName = file.name;
+  lastScanId = null;
+  lastUploaded = false;
   $("go").disabled = true;
   $("post-actions").classList.add("hidden");
-  $("share-status").textContent = "";
+  $("action-status").textContent = "";
   $("out").textContent = "Checking… जाँच हो रही है…";
   try {
+    try {
+      const sha = await computeSha256(file);
+      if (sha) {
+        const lk = await json(api + "/scans/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sha256: sha, name: file.name })
+        });
+        if (lk.hit) {
+          lastScan = lk;
+          lastScanId = lk.scanId;
+          renderScan(lk);
+          return;
+        }
+      }
+    } catch (_) { /* continue with full upload if hash lookup fails */ }
+
     const { scanId, upload } = await json(api + "/uploads", { method: "POST" });
     const form = new FormData();
     Object.entries(upload.fields).forEach(([k, v]) => form.append(k, v));
     form.append("file", file);
     if (!(await fetch(upload.url, { method: "POST", body: form })).ok) throw new Error("upload");
-    await json(api + "/scans", { method: "POST", body: JSON.stringify({ scanId, name: file.name }) });
+    lastScanId = scanId;
+    lastUploaded = true;
+    await json(api + "/scans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scanId, name: file.name })
+    });
     for (let i = 0; i < 90; i++) {
       await new Promise(r => setTimeout(r, 2000));
       const s = await json(api + "/scans/" + scanId);
@@ -183,15 +229,69 @@ $("share-btn").onclick = async () => {
   try {
     if (navigator.share) {
       await navigator.share({ title: "Shagun Check Warning / चेतावनी", text, url: window.location.origin });
-      $("share-status").textContent = "Warning shared with family. परिवार को चेतावनी भेजी गई।";
+      $("action-status").textContent = "Warning shared with family. परिवार को चेतावनी भेजी गई।";
       return;
     }
   } catch (_) { /* fall through to clipboard */ }
   try {
     await navigator.clipboard.writeText(text);
-    $("share-status").textContent = "Warning copied to clipboard — paste it into WhatsApp. चेतावनी कॉपी हो गई है — WhatsApp में पेस्ट करें।";
+    $("action-status").textContent = "Warning copied to clipboard — paste it into WhatsApp. चेतावनी कॉपी हो गई है — WhatsApp में पेस्ट करें।";
   } catch (_) {
-    $("share-status").textContent = text;
+    $("action-status").textContent = text;
+  }
+};
+
+$("delete-btn").onclick = async () => {
+  if (!lastScanId || !lastUploaded) return;
+  $("delete-btn").disabled = true;
+  try {
+    await json(api + "/scans/" + lastScanId, { method: "DELETE" });
+    lastUploaded = false;
+    $("action-status").textContent = "Uploaded file and scan record deleted now. आपकी अपलोड की गई फ़ाइल और जाँच रिकॉर्ड अभी हटा दिए गए हैं।";
+  } catch (_) {
+    $("delete-btn").disabled = false;
+    $("action-status").textContent = "Could not delete right now; files expire automatically within 24 hours. अभी हटाया नहीं जा सका; फ़ाइल 24 घंटे में अपने आप हट जाएगी।";
+  }
+};
+
+function openPdfForm() {
+  $("pdf-panel").classList.remove("hidden");
+  $("pdf-status").textContent = "";
+  $("c-name").focus();
+}
+$("pdf-btn").onclick = openPdfForm;
+$("open-pdf-direct").onclick = openPdfForm;
+$("pdf-close").onclick = () => $("pdf-panel").classList.add("hidden");
+$("pdf-submit").onclick = async () => {
+  $("pdf-submit").disabled = true;
+  $("pdf-status").textContent = "Creating PDF… PDF बन रही है…";
+  try {
+    const res = await json(api + "/reports/pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scanId: lastUploaded && lastScanId ? lastScanId : "",
+        app_name: lastName,
+        complainant_name: $("c-name").value,
+        bank_name: $("c-bank").value,
+        utr: $("c-utr").value,
+        amount: $("c-amt").value,
+        incident_date: $("c-date").value,
+        notes: $("c-notes").value
+      })
+    });
+    const link = document.createElement("a");
+    link.href = res.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "btn-link primary";
+    link.textContent = "Download Complaint PDF (expires in 15 min) / शिकायत PDF डाउनलोड करें";
+    $("pdf-status").innerHTML = "";
+    $("pdf-status").append(link);
+  } catch (_) {
+    $("pdf-status").textContent = "Could not create PDF right now. Call 1930 and submit screenshots on cybercrime.gov.in. अभी PDF नहीं बन सकी। 1930 पर कॉल करें।";
+  } finally {
+    $("pdf-submit").disabled = false;
   }
 };
 
