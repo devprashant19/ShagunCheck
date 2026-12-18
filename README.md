@@ -1,49 +1,127 @@
-# Shagun Check (`Check + Trace`)
+# Shagun Check
 
-Hindi-first serverless AWS application helping people in India check suspicious `.apk` files, scam messages, links, UPI QR codes, screenshots, and voice descriptions, act fast in the critical first hour (`1930` / `cybercrime.gov.in`), warn family, and trace forwarding chains without leaking private data. Static analysis only — files are never installed or executed.
+> **Fake wedding-card APKs spread through trusted family contacts. Shagun Check verifies the file in an air-gapped AWS vault, speaks the verdict in Hindi, and helps warn the sender without leaking anyone's contacts.**
 
-- **Latest P0 & `ap-south-1` Build Verification:** `pytest` (`37 passed, 1 skipped`), `cdk synth` (`0` errors), and headless UI verification (`30/30` cases pass across `360x640`, `412x915`, `768x1024` in light and dark modes, `< 300 KB` initial payload, `0` external requests, `0` serious/critical accessibility violations).
-- **Previous `us-east-1` Deployment (`Shagun-dev`):** https://d2rf4tp7cykcva.cloudfront.net (target `ap-south-1` stack awaits AWS new-account verification for CloudFront & Bedrock inference).
-- **Documentation:** [docs/features.md](docs/features.md) · [docs/architecture.md](docs/architecture.md) · [docs/results.md](docs/results.md) · [docs/aws-fit-audit.md](docs/aws-fit-audit.md) · [decisions.md](decisions.md) · [openapi.yaml](openapi.yaml)
+![AWS Serverless](https://img.shields.io/badge/AWS-Serverless%20%2B%20Isolated%20VPC-034f46) ![Spyware Recall 16/18](https://img.shields.io/badge/spyware%20recall-16%2F18-16a34a) ![Normal False Alarms 0/17](https://img.shields.io/badge/normal%20false%20alarms-0%2F17-16a34a) ![UI Verification 30/30](https://img.shields.io/badge/UI%20checks-30%2F30-2563eb) ![Page Weight Under 300 KB](https://img.shields.io/badge/first%20load-%3C300%20KB-64748b) ![No Licence Yet](https://img.shields.io/badge/licence-none%20chosen-b45309)
 
-## P0 Core Product Architecture (`Shagun-dev`, Region-Aware `ap-south-1` / `us-east-1`)
+- **Live demo:** [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) *(`us-east-1` Tier 1–3 build; `ap-south-1` P0 Check + Trace deploy awaits AWS Support verification)*
+- **Accuracy & OpenAPI:** [/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) · [openapi.yaml](openapi.yaml)
+- **Demo video (< 3 min):** *Not yet recorded — planned walkthrough of Check + Trace on live `ap-south-1` deployment*
 
-| Component | AWS Services |
+> **Start here**
+>
+> - **Problem:** During India's wedding and festive season, attackers rename SpyNote-style APKs to files like `Wedding_Invitation.apk` or `Electricity_Bill.apk`. Once installed, the app reads bank OTPs via `READ_SMS` and forwards itself to the victim's contacts.
+> - **What Shagun Check does:** Computes a SHA-256 hash on the phone first (`POST /scans/lookup`) to skip unnecessary uploads, inspects unknown APKs inside an internet-isolated AWS VPC (`nat_gateways=0`), runs deterministic Python rules (`analyzer/rules.py` — no AI model decides verdicts), reads the verdict aloud via Amazon Polly, and creates a one-time sender Rescue Card (`T1`–`T5`, `T8`) without storing phone numbers, names, or contacts.
+> - **Proof:** `16/18` held-back MalwareBazaar spyware APKs flagged (`0/17` F-Droid false alarms, `eval/score.py`), `50/50` concurrent AWS scans (`0` errors on `us-east-1`), `37 passed, 1 skipped` Python tests, and `30/30` responsive light/dark Chrome checks (`< 300 KB`, zero critical accessibility issues). See [At a glance](#at-a-glance).
+> - **Try it:** Open the live `us-east-1` preview at [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net), or run locally via [Quick Start](#quick-start).
+
+**If you have 60 seconds:**
+
+1. Open [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) (or build `web/` locally with `npm --prefix web run build`)
+2. Tap **Elder Mode (`F34`)** or choose **Practice File (`T8`)** to trigger the 5-stage deterministic check flow
+3. Open **Who sent this? (`T1`)** -> **Rescue Card (`T2`)** -> **Single-Use Rescue Link (`T3`)**
+4. Read the evaluated test-set metrics in [docs/results.md](docs/results.md)
+
+[![Shagun Check overview: Hindi-first hero, accuracy counters, and family APK protection](docs/evidence/ui/overview.jpg)](docs/evidence/ui/overview.jpg)
+
+## At a glance
+
+| The result | The work behind it | How you can check it |
+|---|---|---|
+| **16 / 18** held-back spyware detected (`caution 2`, `could not check 0`) | Evaluated across **104** MalwareBazaar spyware hashes clustered by signing certificate (`regroup.csv`, 27 clusters) | [results.csv](results.csv), [eval/score.py](eval/score.py), [docs/results.md](docs/results.md) |
+| **0 / 17** held-back F-Droid false alarms (`caution 2`) | Tested against **36** real open-source F-Droid apps including `a2dp.Vol`, `Fossify Messages`, `KDE Connect`, and `SMSSecure` | [eval/manifest/normal_split.csv](eval/manifest/normal_split.csv), [docs/results.md](docs/results.md) |
+| **50 / 50** concurrent scans with **0** errors (`us-east-1` `Shagun-dev`) | Load tested `a2dp.Vol_169.apk` at 5, 20, and 50 concurrent workers + 120-request WAF/API Gateway burst (`429` verified) | [docs/results.md](docs/results.md) |
+| **30 / 30** headless UI checks pass (`12 / 12` P0 UI features) | Tested on Chrome across `360x640`, `412x915`, `768x1024` in light & dark mode, `< 300 KB` initial load, `0` external calls | [TESTING.md](TESTING.md), [docs/evidence/ui/](docs/evidence/ui) |
+| **37 passed, 1 skipped** Python tests + clean `cdk synth` | `moto` unit & integration coverage of rules, official signers, Hindi PDF, Trace `T3`–`T8`, `F42` `ref_id`, and `AppSync`/`Kinesis` CDK | [tests/](tests), [TESTING.md](TESTING.md) |
+
+## What it looks like
+
+| | |
 |---|---|
-| Edge, Elder Mode & Offline PWA | Private S3 (`Site`) + CloudFront (`OAC`, HTTPS, `SECURITY_HEADERS`), React + TypeScript + Vite editorial PWA (`< 300 KB` first-load budget, `Cream` & `Night` themes, custom Raksha Shield SVG/ICO logo, interactive particle shield `<canvas>`, system Devanagari font stack, `sw.js`), `/accuracy.html`, `/trends.html` |
-| API & Burst Buffer | Regional WAFv2 + API Gateway (`CloudFront`-only CORS, IAM auth on operator routes) + Container Lambda (`Api`) + SQS (`ScanQueue`, `ScanDlq`) + `QueueWorker` + `ref_id` / `X-Ref-Id` tracing (`F42`) |
-| Air-Gapped APK & Practice Flow | Step Functions (`Flow`) + Container Lambda (`Analyze`) in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints), `extract.py`, `rules.py`, `official_signers.py`, `links.py`, isolated `PRAC#` practice decoy simulation (`T8`) |
-| Trace & Sender Rescue | Browser-only *"Who sent this?"* (`T1`), *"may" / "call, do not message"* Rescue Card (`T2`), atomic single-use DynamoDB TTL Rescue Links (`T3`), AppSync Events `AWS::AppSync::Api` IAM anonymous chain graph (`T4`), Kinesis Stream -> Firehose -> S3 `spread/` + Athena `ShagunSpreadCurve` (`sessions >= 5`, `T5`) |
-| Guardrails, Voice, OCR & Monitoring | Amazon Polly (`Kajal` neural), Bedrock Guardrail (`WordGuardrail`), GuardDuty S3 Malware Protection, Bedrock AgentCore Runtime/Gateway/Cedar PolicyEngine, Step Functions `.waitForTaskToken` (`DraftApproval`), EventBridge `NewCampaignDetected` -> SNS, CloudWatch Dashboard, X-Ray, 5-minute Synthetics Practice Canary (`F48`), AWS Budget |
+| [![Hero overview showing Hindi check CTA, real dataset counters, and isolated AWS pipeline summary](docs/evidence/ui/overview.jpg)](docs/evidence/ui/overview.jpg) **Overview & Check Studio (`F1`, `F2`):** Hash-first local check + instant Hindi/English status | [![Dark Elder Mode screen with one big Check button and Practice File trigger](docs/evidence/ui/elder-dark.jpg)](docs/evidence/ui/elder-dark.jpg) **Elder Mode (`F34`) & Practice (`T8`) in Night theme:** High-contrast 3-tap check with isolated `practice=true` flow |
+| [![Who sent this prompt, Call do not message Rescue Card, and one-time Rescue Link](docs/evidence/ui/result-trace.jpg)](docs/evidence/ui/result-trace.jpg) **Sender Trace & Rescue (`T1`–`T3`):** Local-only sender prompt + browser card (*"may"*, *"Call, do not message"*) + atomic 1-time link | [![Anonymous forwarding chain graph and 1930 offline golden-hour recovery steps](docs/evidence/ui/recovery-1930.jpg)](docs/evidence/ui/recovery-1930.jpg) **Anonymous Chain (`T4`/`T5`) & `1930` Steps (`F4`):** 16-hex token edges (no PII) above offline-cached I4C `1930` steps |
 
-## Honest Feature Status (All 62 Features)
+## Why this matters
 
-> Summary: **14/14 P0 shipped** (verified locally in tests/synth/UI; awaiting live `ap-south-1` deploy). Existing Tier 1–3 features (**F3, F5, F8, F9, F10, F11, F12, F13, F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, F25, F26, F27, F28**) are **shipped**; **F54** is **partial** (`< 300 KB` budget verified; SSML digit-by-digit helpline audio not built). **Unbuilt P1/P2 features are explicitly marked `not built` below** and in [docs/features.md](docs/features.md).
+When an elder receives a forwarded `.apk` disguised as an invitation, existing scanners force a risky workflow: upload the file first, read English permission lists (`BIND_ACCESSIBILITY_SERVICE`), and get no guidance on stopping the compromised relative's phone from forwarding the file to everyone else in the family group. In a documented Hyderabad case, one victim lost ₹9.40 lakh through a spoofed invitation APK.
 
-- **P0 (`shipped`):** `F1`, `F2`, `F4`, `F6`, `F7`, `T1`, `T2`, `T3`, `T4`, `T5`, `T8`, `F34`, `F42`, `F48`
-- **P1 (`shipped`):** `F3`, `F5`, `F8`, `F9`, `F11`, `F12`, `F13`, `F16`, `F17`, `F26`, `F27`, `F28`
-- **P1 (`partial`):** `F54` (`< 300 KB` size budget verified; Polly SSML digit-by-digit helpline audio `not built`)
-- **P1 (`not built`):** `T7`, `F29`, `F30`, `F31`, `F32`, `F33`, `F37`, `F38`, `F41`, `F43`, `F44`, `F46`, `F47`, `F49`, `F50`, `F51`
-- **P2 (`shipped`):** `F10`, `F14`, `F15`, `F18`, `F19`, `F20`, `F21`, `F22`, `F23`, `F24`, `F25`
-- **P2 (`not built`):** `T6`, `F35`, `F36`, `F39`, `F40`, `F45`, `F52`, `F53`
+Shagun Check keeps the check reversible and low-bandwidth, never uses any AI model output to decide or override a verdict, and never tells users a file is risk-free (`none_found` explicitly states it does not prove a file is harmless).
 
-## Local Verification & Deployment (Windows PowerShell / Linux)
+| Capability | Typical scanner or chat bot | Shagun Check |
+|---|---|---|
+| Verdict authority | Cloud ML score or LLM prompt | Deterministic static rules ([analyzer/rules.py](analyzer/rules.py)); Bedrock explains text only behind Guardrails |
+| Network isolation | Internet-connected backend | `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints only) |
+| Sender rescue (`T1`–`T3`) | None | Local *"Who sent this?"* + *"Call, do not message"* Rescue Card + atomic single-use DynamoDB link |
+| Practice onboarding (`T8`) | Mixes test traffic into metrics | `practice=true` routed to `PRAC#` / `PRAC_CHAIN`, skipped by DynamoDB Streams and Athena (`sessions >= 5`) |
 
-Requires Python 3.12, Node 22, Docker Desktop (running), and AWS CLI configured for `ap-south-1` (or `us-east-1`).
+## Architecture
+
+```mermaid
+flowchart LR
+  Phone["Phone / Elder Browser (PWA < 300 KB)"] -->|"1. Local SHA-256 + Checks"| Edge["CloudFront OAC + WAFv2 + API Gateway"]
+  Edge -->|"2. Lookup / Upload / Rescue / Chain"| Api["Api Container Lambda"]
+  Api -->|"Presigned S3 POST (1-day TTL)"| Uploads["S3 Uploads Bucket"]
+  Api -->|"Burst Queue"| SQS["SQS ScanQueue + DLQ"]
+  SQS -->|"StartExecution"| SFN["Step Functions Flow"]
+  SFN -->|"No Internet (nat_gateways=0)"| Analyze["Isolated VPC Analyze Lambda"]
+  Uploads -->|"Second Scanner"| GD["GuardDuty S3 Malware Protection"]
+  Analyze -->|"Verdict + Ref ID"| DDB["DynamoDB Single Table"]
+  Api -->|"Hindi Voice / OCR / Translate"| AI["Polly + Transcribe + Translate + Bedrock Guardrails"]
+  Api -->|"T3 Atomic Consume"| DDB
+  Api -->|"T4 Token Edges"| AppSync["AppSync Events (AWS_IAM)"]
+  Api -->|"T5 Spread Events"| Stream["Kinesis -> Firehose -> S3 -> Athena"]
+```
+
+For full stack details see [ARCHITECTURE.md](ARCHITECTURE.md), [docs/architecture.md](docs/architecture.md), and [decisions.md](decisions.md).
+
+## Honest Feature Status (62 Planned Features)
+
+Following the Check + Trace build order (`P0` first; `P1`/`P2` unbuilt items explicitly marked `not built` below and detailed in [docs/features.md](docs/features.md)):
+
+- **P0 Core Product (`14/14` `shipped` — verified in unit tests, `cdk synth`, and UI checks; `ap-south-1` live deploy awaits AWS verification):** `F1`, `F2`, `F4`, `F6`, `F7`, `T1`, `T2`, `T3`, `T4`, `T5`, `T8`, `F34`, `F42`, `F48`
+- **P1 Strong (`12` `shipped`, `1` `partial`, `16` `not built`):**
+  - `shipped`: `F3`, `F5`, `F8`, `F9`, `F11`, `F12`, `F13`, `F16`, `F17`, `F26`, `F27`, `F28`
+  - `partial`: `F54` (`< 300 KB` initial page budget verified; Polly SSML digit-by-digit helpline audio `not built`)
+  - `not built`: `T7`, `F29`, `F30`, `F31`, `F32`, `F33`, `F37`, `F38`, `F41`, `F43`, `F44`, `F46`, `F47`, `F49`, `F50`, `F51`
+- **P2 Bonus (`11` `shipped`, `8` `not built`):**
+  - `shipped`: `F10`, `F14`, `F15`, `F18`, `F19`, `F20`, `F21`, `F22`, `F23`, `F24`, `F25`
+  - `not built`: `T6`, `F35`, `F36`, `F39`, `F40`, `F45`, `F52`, `F53`
+
+## Quick Start
+
+Requires Python 3.12, Node 22, Docker Desktop running, and AWS CLI configured (`ap-south-1` or `us-east-1`). Notice that `cdk deploy` deploys CloudFormation resources into your AWS account.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python -m pytest -q tests
-cd web; npm install; npm run build; cd ..
+npm --prefix web install
+npm --prefix web run build
 cd infra
 npx --yes aws-cdk@2.1151.0 synth -q
 npx --yes aws-cdk@2.1151.0 deploy -c env=dev
 ```
 
-Use `-c env=prod` for production (`RemovalPolicy.RETAIN` on data buckets, tables, queues, and logs). Remove a dev stack with `npx aws-cdk destroy -c env=dev`.
+Use `-c env=prod` to retain stateful resources (`RemovalPolicy.RETAIN`). Copy [.env.example](.env.example) for local helper scripts (see [docs/environment.md](docs/environment.md) for all 25 variables).
+
+## Not Verified & Limits
+
+- **Live `ap-south-1` Check + Trace deploy (`345243241455`):** `Shagun-dev` container images are built in ECR (`ap-south-1`), while stack completion and live verification await AWS Support verification for CloudFront (`403 AccessDenied`) and Bedrock (`403`). Live execution of `F48` (`PracticeCanary`), `T3`, `T4` (`AppSync Events`), `T5` (`Kinesis`/`Firehose`/`Athena`), and `T8` on `ap-south-1` is therefore unverified on live AWS until deploy completes.
+- **Human & elder usability tests:** `F34` (*tested with 3 elders*) and `T5` (*at least 5 real check sessions*) have not been run with external human participants yet; numbers are not fabricated.
+- **Sample dataset bias:** [eval/manifest/sample_split.csv](eval/manifest/sample_split.csv) holds 104 MalwareBazaar hashes dominated by `SpyNote` / `SpyMax` rather than live Indian wedding lures; treat [results.csv](results.csv) as a controlled static check baseline, not a population survey.
+- **Demo video:** No `< 3 min` submission video is recorded or uploaded yet.
+- **Repository licence:** No `LICENSE` file is committed yet until the project owner selects one.
+
+## Credits & Licences
+
+- **`androguard`** (Apache-2.0) — APK manifest, permission, DEX, and signing-certificate inspection in [analyzer/extract.py](analyzer/extract.py)
+- **`MalwareBazaar` (abuse.ch)** — SHA-256 malware sample research index ingested only into a private S3 bucket by [ingest/handler.py](ingest/handler.py) under MalwareBazaar API terms
+- **`Zimperium`** — public Android spyware and banking-trojan behavioural indicators referenced for static permission/manifest heuristics
+- **`F-Droid`** — open-source benign Android APKs listed in [eval/manifest/normal_split.csv](eval/manifest/normal_split.csv)
+- **Additional open packages:** `fpdf2` (LGPL-3.0) + `uharfbuzz` (Apache-2.0) + `Noto Sans Devanagari` (OFL-1.1) for Hindi Complaint PDFs; `moto` (Apache-2.0) for mocked AWS tests; `React`, `Vite`, `lucide-react`, and `axe-core` for the frontend PWA
 
 ## AI Tools Used
-- Google Antigravity coding assistant (architecture, CDK infrastructure, deterministic rule testing, evaluation automation, and documentation).
-- Amazon Bedrock (`apac.amazon.nova-micro-v1:0` / `us.amazon.nova-micro-v1:0` and `apac.amazon.nova-lite-v1:0` / `us.amazon.nova-lite-v1:0` behind `AWS::Bedrock::Guardrail` for optional calm rewording and screenshot text transcription; `in.anthropic.claude-haiku-4-5-20251001-v1:0` / `us.anthropic.claude-haiku-4-5-20251001-v1:0` on Bedrock AgentCore Runtime for operator campaign drafting). Deterministic code (`analyzer/rules.py` and `analyzer/scam_text.py`) decides every verdict.
+
+- Coding agent assistance for scaffolding CDK infrastructure, deterministic rule unit tests, evaluation scripts, UI components, and documentation (all claims audited against repo outputs).
+- Amazon Bedrock (`apac.amazon.nova-micro-v1:0` / `us.amazon.nova-micro-v1:0` and `apac.amazon.nova-lite-v1:0` / `us.amazon.nova-lite-v1:0` guarded by `AWS::Bedrock::Guardrail`, plus `in.anthropic.claude-haiku-4-5-20251001-v1:0` / `us.anthropic.claude-haiku-4-5-20251001-v1:0` on Bedrock AgentCore Runtime for operator campaign summaries). Verdicts remain 100% deterministic in Python code.

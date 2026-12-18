@@ -9,5 +9,8 @@ cdk-outputs*.json
 memory.md
 AGENTS.md
 pack/
+.release-check/
+.readme-suite/
+.prove-it/
 web/node_modules/
 web/dist/

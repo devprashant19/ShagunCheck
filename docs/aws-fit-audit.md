@@ -7,7 +7,7 @@
 | Air-gapped APK & repack analysis | Container Lambda in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DDB Endpoints) | Deployed & verified |
 | Second malware signal | GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + SFN polling | Deployed & verified |
 | Single-table DynamoDB & caching | 24h scan/cache TTL, `SIGNER#`, `IND#`, `DRAFT#`, `HELPER#`, `COMMUNITY#ALL`, `TR#`, `TREND#ALL` | Deployed & verified |
-| Operator-only sample pipeline | Secrets Manager + `SampleIngest` Lambda -> private `Samples` S3 (`develop`/`test` + `eval/features`) | Deployed & verified |
+| Operator-only sample pipeline | Secrets Manager + `SampleIngest` Lambda -> private `Samples` S3 (`develop`/`test` + S3 key prefix `eval/features/*.json`) | Deployed & verified |
 | Hindi PDF, Polly, Vision OCR, Transcribe, Translate | `fpdf2`+`uharfbuzz` S3 presigned PDF, Polly `Kajal`, Nova Lite + `WordGuardrail`, Transcribe, Translate | Deployed & verified |
 | Governed investigator & approval flow | AgentCore Runtime -> IAM Gateway -> Cedar `ENFORCE` -> SFN `DraftApproval` (`.waitForTaskToken`) | Deployed & verified |
 | Anonymous trend analytics & observability | DynamoDB Streams -> `TrendIngest` -> S3 `Trends` + Glue/Athena, EventBridge -> SNS, X-Ray, CloudWatch Dashboard & Alarms | Deployed & verified |

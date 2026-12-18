@@ -17,7 +17,7 @@ This log records verified architectural choices and enhancements implemented in 
 - **Enhancement:** Deterministic rule `FAKE_OFFICIAL_SIGNER` catches impersonated Indian public apps immediately while zero unverified certificates are fabricated.
 
 ## 4. Bilingual Recovery, Hindi Complaint Pack PDF & Guarded AI Helpers
-- **Decision:** Pair an offline-capable PWA (`manifest.webmanifest` + Service Worker `web/sw.js`) and 5-step `1930` / `cybercrime.gov.in` wizard with `fpdf2` + `uharfbuzz` + `NotoSansDevanagari` Complaint Pack PDFs (`POST /reports/pdf` via expiring S3 URL), Amazon Polly `Kajal`, Bedrock Nova Lite screenshot OCR (`requires_confirmation=True`), Amazon Transcribe voice intake + deterministic triage tree, and Amazon Translate regional translations tagged `machine_translated=True`.
+- **Decision:** Pair an offline-capable PWA (`manifest.webmanifest` + Service Worker [web/public/sw.js](web/public/sw.js)) and 5-step `1930` / `cybercrime.gov.in` wizard with `fpdf2` + `uharfbuzz` + `NotoSansDevanagari` Complaint Pack PDFs (`POST /reports/pdf` via expiring S3 URL), Amazon Polly `Kajal`, Bedrock Nova Lite screenshot OCR (`requires_confirmation=True`), Amazon Transcribe voice intake + deterministic triage tree, and Amazon Translate regional translations tagged `machine_translated=True`.
 - **Enhancement:** Keeps emergency action available in Airplane Mode, renders crisp Devanagari Hindi in bank/police PDFs without storing user PII, and leaves every verdict strictly in deterministic Python code.
 
 ## 5. Governed Campaign Workflow, EventBridge Alerts & Privacy-Preserving Trends
