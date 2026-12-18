@@ -212,16 +212,17 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
             {stage >= 0 && stage < 4 && <div className="scan-beam" aria-hidden="true" />}
             <UploadCloud size={elderMode ? 52 : 40} style={{ color: "var(--deep)", margin: "0 auto 10px" }} />
             <p style={{ fontWeight: 700, fontSize: elderMode ? "1.35rem" : "1.12rem" }}>
-              {fileName ? `Selected: ${fileName}` : "Tap to choose .apk file or drop here / .apk फ़ाइल चुनें"}
+              {fileName ? `Selected: ${fileName}` : "Tap to choose .apk or .zip file / .apk या .zip चुनें"}
             </p>
-            <p style={{ fontSize: "0.9rem", color: "var(--dim)", marginTop: 4 }}>
-              <Smartphone size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> Two-phone tip: send the suspicious file to a relative&apos;s phone to check.
+            <p data-testid="feature-F32" style={{ fontSize: "0.9rem", color: "var(--dim)", marginTop: 4 }}>
+              <Smartphone size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> Inspects .apk apps and .zip archives holding an APK (password-locked zips return cannot-inspect).
             </p>
             <input
               id="f"
               ref={inputRef}
               type="file"
-              aria-label="Choose downloaded .apk file to check"
+              accept=".apk,.zip,application/vnd.android.package-archive,application/zip"
+              aria-label="Choose downloaded .apk or .zip file to check"
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
