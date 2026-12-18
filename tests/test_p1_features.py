@@ -144,3 +144,78 @@ def test_f32_zip_archive_with_apk_and_password_zip(tmp_path, monkeypatch):
     assert evaluated["verdict"] == "caution"
     exp = explain.explain(evaluated)
     assert exp["en"]["reasons"] and exp["hi"]["reasons"]
+
+
+def test_f31_batch_isolation_five_files_one_failure(monkeypatch):
+    """F31 evaluates 5 batch items independently so one bad item never blocks the other 4."""
+    import hashlib
+    import importlib.util
+    import json
+
+    import boto3
+    import moto
+
+    spec = importlib.util.spec_from_file_location("api_handler_mod", ROOT / "api" / "handler.py")
+    assert spec and spec.loader
+    api_handler = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(api_handler)
+
+    with moto.mock_aws():
+        ddb = boto3.resource("dynamodb", region_name="ap-south-1")
+        tbl = ddb.create_table(
+            TableName="shagun-test",
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}, {"AttributeName": "sk", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        sqs = boto3.client("sqs", region_name="ap-south-1")
+        q_url = sqs.create_queue(QueueName="shagun-q")["QueueUrl"]
+        cached_sha = "1" * 64
+        tbl.put_item(
+            Item={
+                "pk": f"CACHE#{cached_sha}#{rules.RULES_VERSION}",
+                "sk": "RESULT",
+                "facts": {
+                    "sha256": cached_sha,
+                    "package": "com.example.benign",
+                    "permissions": ["android.permission.INTERNET"],
+                    "accessibility_service": False,
+                    "notification_listener": False,
+                    "has_launcher": True,
+                    "embedded_apk": False,
+                    "telegram_bot": False,
+                    "certs": ["abc"],
+                },
+            }
+        )
+        monkeypatch.setenv("TABLE", "shagun-test")
+        monkeypatch.setenv("QUEUE_URL", q_url)
+        monkeypatch.delenv("BATCH_MACHINE", raising=False)
+        monkeypatch.delenv("MACHINE", raising=False)
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+
+        prac_sha = hashlib.sha256(b"SHAGUNCHECK-PRACTICE-DECOY-V1").hexdigest()
+        ev = {
+            "httpMethod": "POST",
+            "resource": "/scans/batch",
+            "headers": {},
+            "body": json.dumps(
+                {
+                    "items": [
+                        {"name": "cached.apk", "sha256": cached_sha},
+                        {"name": "practice.apk", "sha256": prac_sha, "practice": True},
+                        {"name": "corrupt-id.apk", "scanId": "NOT_VALID_HEX!"},
+                        {"name": "queued1.apk", "scanId": "a" * 32},
+                        {"name": "queued2.apk", "scanId": "b" * 32},
+                    ]
+                }
+            ),
+        }
+        resp = api_handler.handler(ev, None)
+        assert resp["statusCode"] == 202
+        items = json.loads(resp["body"])["items"]
+        assert len(items) == 5
+        assert items[0]["status"] == "done" and items[0]["skipped_upload"] is True
+        assert items[1]["status"] == "done" and items[1]["practice"] is True
+        assert items[2]["status"] == "done" and items[2]["result"]["verdict"] == "could_not_check"
+        assert items[3]["status"] == "queued" and items[4]["status"] == "queued"
