@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Shagun Check / शगुन चेक</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <style>
     :root {
       color-scheme: light dark;
@@ -47,7 +48,7 @@
       font: 20px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      max-width: 40rem;
+      max-width: 42rem;
       margin: 0 auto;
       padding: 1.25rem;
     }
@@ -64,7 +65,7 @@
     .verdict-danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
     .verdict-caution { background: var(--caution-bg); border-color: var(--caution-bd); color: var(--caution-fg); }
     .verdict-none { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-fg); }
-    button, .btn-link, input[type="file"], input[type="text"], textarea {
+    button, .btn-link, input[type="file"], input[type="text"], textarea, select {
       display: inline-block;
       font: inherit;
       min-height: 48px;
@@ -76,7 +77,7 @@
       color: var(--fg);
     }
     button, .btn-link, input[type="file"] { font-weight: 600; cursor: pointer; text-decoration: none; }
-    input[type="file"], input[type="text"], textarea { width: 100%; }
+    input[type="file"], input[type="text"], textarea, select { width: 100%; }
     button.primary, .btn-link.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     button.danger { background: var(--danger-bd); color: #ffffff; border-color: var(--danger-bd); }
     button.secondary, .btn-link.secondary { background: transparent; color: var(--fg); }
@@ -92,18 +93,21 @@
   <main id="main">
     <header>
       <h1>Shagun Check / शगुन चेक</h1>
-      <p>Check an Android file before you install it. फ़ाइल इंस्टॉल करने से पहले जाँचें।</p>
+      <p>Check an Android file, message, link, or UPI QR before acting. फ़ाइल, मैसेज या लिंक जाँचें।</p>
     </header>
 
+    <section id="helper-banner" class="card hidden" aria-live="polite"></section>
+
     <section id="checker-view" class="card" aria-labelledby="upload-heading">
-      <h2 id="upload-heading">Check APK File / फ़ाइल जाँचें</h2>
+      <h2 id="upload-heading">1. Check APK File / फ़ाइल जाँचें</h2>
       <label for="f">Select the downloaded .apk file (from Downloads / WhatsApp, or on another phone):</label>
       <input type="file" id="f" aria-describedby="upload-help">
       <p id="upload-help">Nothing is installed or run. Known files are checked by SHA-256 hash without uploading. कोई भी ऐप इंस्टॉल या चलाया नहीं जाता।</p>
       <div class="actions">
         <button id="go" class="primary" type="button">Check / जाँचें</button>
         <button id="open-help-direct" class="secondary" type="button">I already installed it / मैंने इंस्टॉल कर लिया है</button>
-        <button id="open-pdf-direct" class="secondary" type="button">Police / Bank Complaint PDF / शिकायत PDF</button>
+        <button id="open-pdf-direct" class="secondary" type="button">Complaint PDF / शिकायत PDF</button>
+        <button id="toggle-other-scams" class="secondary" type="button">Message, Link, UPI &amp; Voice / अन्य जाँच</button>
       </div>
     </section>
 
@@ -113,12 +117,73 @@
       <button id="listen-hi" class="secondary" type="button">सुनें (हिंदी)</button>
       <button id="listen-en" class="secondary" type="button">Listen (English)</button>
       <button id="share-btn" class="primary" type="button">Warn Family / परिवार को सावधान करें</button>
+      <button id="helper-btn" class="secondary" type="button">Create Relative Helper Link / मदद लिंक</button>
       <button id="installed-btn" class="danger" type="button">I already installed it / मैंने इसे पहले ही इंस्टॉल कर लिया है</button>
-      <button id="pdf-btn" class="secondary" type="button">Make Complaint PDF / शिकायत PDF बनाएँ</button>
+      <button id="pdf-btn" class="secondary" type="button">Complaint PDF / शिकायत PDF</button>
       <button id="delete-btn" class="secondary" type="button">Delete my upload now / अपलोड अभी हटाएँ</button>
+      <div style="width:100%">
+        <label for="tr-lang">Translate summary (Machine translated / मशीनी अनुवाद):</label>
+        <select id="tr-lang">
+          <option value="">-- Choose Indian Language --</option>
+          <option value="mr">Marathi / मराठी</option>
+          <option value="ta">Tamil / தமிழ்</option>
+          <option value="te">Telugu / తెలుగు</option>
+          <option value="bn">Bengali / বাংলা</option>
+          <option value="gu">Gujarati / ગુજરાતી</option>
+        </select>
+        <button id="tr-btn" class="secondary" type="button">Translate / अनुवाद करें</button>
+      </div>
     </section>
 
     <p id="action-status" role="status" aria-live="polite"></p>
+
+    <section id="other-scams" class="card hidden" aria-labelledby="other-heading">
+      <h2 id="other-heading">Check Message, Link, UPI QR, Screenshot or Voice</h2>
+      <label for="msg-input">Paste suspicious SMS / WhatsApp message (digital arrest, electricity, KYC, courier):</label>
+      <textarea id="msg-input" rows="3" maxlength="4000"></textarea>
+      <button id="msg-check" class="primary" type="button">Check Message / मैसेज जाँचें</button>
+
+      <label for="url-input">Check Link Text (never opened / लिंक खोला नहीं जाता):</label>
+      <input type="text" id="url-input" maxlength="1000" placeholder="https://...">
+      <button id="url-check" class="primary" type="button">Check Link Text / लिंक जाँचें</button>
+
+      <label for="upi-input">UPI QR / upi:// link explainer:</label>
+      <input type="text" id="upi-input" maxlength="1500" placeholder="upi://pay?pa=...&am=...">
+      <div class="actions">
+        <button id="upi-check" class="primary" type="button">Explain UPI / UPI समझें</button>
+        <input type="file" id="qr-img" accept="image/*">
+      </div>
+
+      <label for="shot-img">Screenshot OCR (text shown for confirmation first):</label>
+      <input type="file" id="shot-img" accept="image/png,image/jpeg,image/webp">
+      <button id="shot-check" class="secondary" type="button">Read Screenshot / स्क्रीनशॉट पढ़ें</button>
+      <div id="shot-confirm" class="hidden">
+        <label for="shot-text">Confirm or edit extracted text before checking:</label>
+        <textarea id="shot-text" rows="3"></textarea>
+        <button id="shot-run-rules" class="primary" type="button">Confirm Text &amp; Check / पुष्टि करें</button>
+      </div>
+
+      <label for="voice-lang">Speak what happened (get fixed recovery steps):</label>
+      <select id="voice-lang"><option value="hi-IN">Hindi (hi-IN)</option><option value="en-IN">English (en-IN)</option></select>
+      <button id="voice-rec" class="secondary" type="button">Record / बोलें</button>
+      <button id="voice-stop" class="secondary hidden" type="button">Stop &amp; Transcribe / रुकें</button>
+      <div id="voice-confirm" class="hidden">
+        <label for="voice-text">Confirm what we understood:</label>
+        <textarea id="voice-text" rows="2"></textarea>
+        <button id="voice-confirm-btn" class="primary" type="button">Confirm &amp; Show Steps / चरण दिखाएँ</button>
+      </div>
+
+      <div id="extra-out" role="status" aria-live="polite"></div>
+
+      <hr>
+      <h2>Report a Scam (Hidden until moderated / समीक्षा के बाद दिखेगा)</h2>
+      <label for="rep-cat">Category / प्रकार:</label>
+      <select id="rep-cat"><option value="wedding_apk">Wedding APK</option><option value="digital_arrest">Digital Arrest</option><option value="electricity">Electricity / KYC</option><option value="upi_qr">UPI Scam</option></select>
+      <label for="rep-txt">Short anonymized clue (phone numbers &amp; UPI handles are scrubbed):</label>
+      <textarea id="rep-txt" rows="2" maxlength="500"></textarea>
+      <button id="rep-submit" class="secondary" type="button">Submit Report / रिपोर्ट भेजें</button>
+      <div id="rep-list"></div>
+    </section>
 
     <section id="pdf-panel" class="card hidden" aria-labelledby="pdf-heading">
       <h2 id="pdf-heading">Police &amp; Bank Complaint Pack PDF / पुलिस व बैंक शिकायत पत्र</h2>
@@ -155,7 +220,11 @@
         <button id="wiz-close" class="secondary" type="button">Done / बंद करें</button>
       </div>
     </section>
-    <p><a class="btn-link secondary" href="accuracy.html">Measured Accuracy Report / सटीकता रिपोर्ट</a></p>
+
+    <nav class="actions" aria-label="Transparency pages">
+      <a class="btn-link secondary" href="accuracy.html">Measured Accuracy / सटीकता रिपोर्ट</a>
+      <a class="btn-link secondary" href="trends.html">Anonymous Trends / अनाम रुझान</a>
+    </nav>
   </main>
   <script src="config.js"></script>
   <script src="app.js"></script>

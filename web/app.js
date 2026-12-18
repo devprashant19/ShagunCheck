@@ -5,6 +5,11 @@ let lastScanId = null;
 let lastUploaded = false;
 let lastName = "";
 let wizIdx = 0;
+let mediaRec = null;
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 
 // Official I4C (1930 / cybercrime.gov.in) & CERT-In golden-hour recovery steps (one step per screen)
 const STEPS = [
@@ -42,8 +47,9 @@ const STEPS = [
 
 async function json(url, opts) {
   const r = await fetch(url, opts);
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json();
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status, body });
+  return body;
 }
 
 async function computeSha256(file) {
@@ -53,9 +59,8 @@ async function computeSha256(file) {
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-function renderScan(s) {
-  const out = $("out");
-  out.innerHTML = "";
+function renderResultCard(targetEl, s) {
+  targetEl.innerHTML = "";
   const cls = s.result && s.result.verdict === "danger_signs" ? "verdict-danger"
     : s.result && s.result.verdict === "caution" ? "verdict-caution" : "verdict-none";
   const box = document.createElement("div");
@@ -91,7 +96,11 @@ function renderScan(s) {
     lp.textContent = `Campaign links / अभियान जुड़ाव: ${desc}. Note: shared host is weak evidence.`;
     box.append(lp);
   }
-  out.append(box);
+  targetEl.append(box);
+}
+
+function renderScan(s) {
+  renderResultCard($("out"), s);
   $("post-actions").classList.remove("hidden");
   $("delete-btn").classList.toggle("hidden", !lastUploaded);
   $("delete-btn").disabled = false;
@@ -247,6 +256,38 @@ $("share-btn").onclick = async () => {
   }
 };
 
+$("helper-btn").onclick = async () => {
+  if (!lastScanId) return;
+  try {
+    const res = await json(api + "/helper-links", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scanId: lastScanId, ttl_seconds: 3600 })
+    });
+    const link = `${window.location.origin}/?helper=${encodeURIComponent(res.token)}`;
+    try { await navigator.clipboard.writeText(link); } catch (_) {}
+    $("action-status").textContent = `Helper link (expires in 1h): ${link}`;
+  } catch (_) {
+    $("action-status").textContent = "Helper links work on completed server scans. केवल पूर्ण स्कैन के लिए मदद लिंक बनता है।";
+  }
+};
+
+$("tr-btn").onclick = async () => {
+  const lang = $("tr-lang").value;
+  if (!lang || !lastScan) return;
+  const src = [lastScan.explanation.en.headline, ...(lastScan.explanation.en.reasons || [])].join(" ");
+  try {
+    const res = await json(api + "/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: src, target_lang: lang })
+    });
+    $("action-status").textContent = `${res.translated_text} (${res.notice})`;
+  } catch (_) {
+    $("action-status").textContent = "Translation unavailable right now.";
+  }
+};
+
 $("delete-btn").onclick = async () => {
   if (!lastScanId || !lastUploaded) return;
   $("delete-btn").disabled = true;
@@ -259,6 +300,103 @@ $("delete-btn").onclick = async () => {
     $("action-status").textContent = "Could not delete right now; files expire automatically within 24 hours. अभी हटाया नहीं जा सका; फ़ाइल 24 घंटे में अपने आप हट जाएगी।";
   }
 };
+
+$("toggle-other-scams").onclick = () => {
+  $("other-scams").classList.toggle("hidden");
+  loadCommunityReports();
+};
+$("msg-check").onclick = async () => {
+  try {
+    const r = await json(api + "/checks/text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("msg-input").value }) });
+    renderResultCard($("extra-out"), r);
+  } catch (_) { $("extra-out").textContent = "Paste message text first. कृपया पहले मैसेज पेस्ट करें।"; }
+};
+$("url-check").onclick = async () => {
+  try {
+    const r = await json(api + "/checks/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: $("url-input").value }) });
+    renderResultCard($("extra-out"), r);
+  } catch (_) { $("extra-out").textContent = "Enter a valid link (http/https). कृपया सही लिंक डालें।"; }
+};
+$("upi-check").onclick = async () => {
+  try {
+    const r = await json(api + "/checks/upi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ qr: $("upi-input").value }) });
+    $("extra-out").innerHTML = `<div class="card verdict-danger"><h2>${r.pin_warning.hi}</h2><p>${r.pin_warning.en}</p><p>Payee: ${r.upi.payee_name} (${r.upi.payee_vpa}) | Amount: ${r.upi.amount} ${r.upi.currency}</p></div>`;
+  } catch (_) { $("extra-out").textContent = "Paste a valid upi:// QR string. कृपया सही UPI लिंक डालें।"; }
+};
+$("qr-img").onchange = async () => {
+  const f = $("qr-img").files[0];
+  if (!f || !("BarcodeDetector" in window)) return;
+  try {
+    const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+    const bmp = await createImageBitmap(f);
+    const codes = await det.detect(bmp);
+    if (codes[0]) { $("upi-input").value = codes[0].rawValue; $("upi-check").click(); }
+  } catch (_) {}
+};
+$("shot-check").onclick = async () => {
+  const f = $("shot-img").files[0];
+  if (!f) return;
+  const buf = await f.arrayBuffer();
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+  try {
+    const r = await json(api + "/checks/screenshot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image_b64: b64, media_type: f.type || "image/png" }) });
+    $("shot-text").value = r.extracted_text;
+    $("shot-confirm").classList.remove("hidden");
+  } catch (_) { $("extra-out").textContent = "Could not extract screenshot text; paste message text above."; }
+};
+$("shot-run-rules").onclick = async () => {
+  $("msg-input").value = $("shot-text").value;
+  $("msg-check").click();
+};
+$("voice-rec").onclick = async () => {
+  if (!navigator.mediaDevices) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = e => chunks.push(e.data);
+    mediaRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const buf = await new Blob(chunks).arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      try {
+        const start = await json(api + "/checks/voice-intake", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audio_b64: b64, lang: $("voice-lang").value, format: "webm" }) });
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 2000));
+          const p = await json(api + "/checks/voice-intake/" + start.jobId);
+          if (p.status === "done") { $("voice-text").value = p.transcript; $("voice-confirm").classList.remove("hidden"); return; }
+        }
+      } catch (_) { $("extra-out").textContent = "Voice transcription unavailable right now; please type what happened."; }
+    };
+    mediaRec.start();
+    $("voice-rec").classList.add("hidden");
+    $("voice-stop").classList.remove("hidden");
+  } catch (_) { $("extra-out").textContent = "Microphone unavailable; please paste message text."; }
+};
+$("voice-stop").onclick = () => {
+  if (mediaRec && mediaRec.state !== "inactive") mediaRec.stop();
+  $("voice-stop").classList.add("hidden");
+  $("voice-rec").classList.remove("hidden");
+};
+$("voice-confirm-btn").onclick = async () => {
+  try {
+    const r = await json(api + "/checks/voice-triage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transcript: $("voice-text").value }) });
+    $("extra-out").innerHTML = `<div class="card verdict-caution"><h2>Recommended First-Hour Steps</h2><p>${r.triage.steps_hi.join("<br>")}</p><p>${r.triage.steps_en.join("<br>")}</p></div>`;
+  } catch (_) {}
+};
+$("rep-submit").onclick = async () => {
+  try {
+    await json(api + "/community-reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: $("rep-cat").value, text_snippet: $("rep-txt").value }) });
+    $("rep-txt").value = "";
+    $("extra-out").textContent = "Submitted for moderation. समीक्षा के बाद प्रकाशित किया जाएगा।";
+  } catch (_) {}
+};
+async function loadCommunityReports() {
+  try {
+    const r = await json(api + "/community-reports");
+    $("rep-list").innerHTML = r.reports.map(x => `<p>• [${x.category}] ${x.text_snippet}</p>`).join("");
+  } catch (_) {}
+}
 
 function openPdfForm() {
   $("pdf-panel").classList.remove("hidden");
@@ -316,3 +454,14 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") openWizard(wizIdx - 1);
   if (e.key === "Escape") $("wizard").classList.add("hidden");
 });
+
+const hp = new URLSearchParams(window.location.search).get("helper");
+if (hp) {
+  json(api + "/helper-links/" + encodeURIComponent(hp)).then(r => {
+    $("helper-banner").classList.remove("hidden");
+    renderResultCard($("helper-banner"), r);
+  }).catch(() => {
+    $("helper-banner").classList.remove("hidden");
+    $("helper-banner").textContent = "Helper link expired or invalid. यह मदद लिंक समाप्त या अमान्य है।";
+  });
+}

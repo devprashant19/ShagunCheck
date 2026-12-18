@@ -1,11 +1,12 @@
 import os
 from pathlib import Path
 import aws_cdk as cdk
-from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_apigateway as apigw, aws_bedrock as br,
-    aws_bedrockagentcore as ac, aws_cloudfront as cf, aws_cloudfront_origins as origins, aws_cloudwatch as cw,
-    aws_cloudwatch_actions as cw_actions, aws_dynamodb as ddb, aws_ec2 as ec2, aws_ecr_assets as ecr_assets,
-    aws_events as events, aws_events_targets as event_targets,
-    aws_guardduty as gd, aws_iam as iam, aws_lambda as lam, aws_lambda_event_sources as les, aws_logs as logs,
+from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_athena as athena, aws_apigateway as apigw,
+    aws_bedrock as br, aws_bedrockagentcore as ac, aws_cloudfront as cf, aws_cloudfront_origins as origins,
+    aws_cloudwatch as cw, aws_cloudwatch_actions as cw_actions, aws_dynamodb as ddb, aws_ec2 as ec2,
+    aws_ecr_assets as ecr_assets, aws_events as events, aws_events_targets as event_targets,
+    aws_glue as glue, aws_guardduty as gd, aws_iam as iam, aws_lambda as lam,
+    aws_lambda_event_sources as les, aws_logs as logs,
     aws_s3 as s3, aws_s3_deployment as s3d, aws_secretsmanager as sm, aws_sns as sns,
     aws_sns_subscriptions as subs, aws_sqs as sqs, aws_stepfunctions as sfn,
     aws_stepfunctions_tasks as tasks, aws_wafv2 as waf, triggers)
@@ -44,8 +45,13 @@ class Shagun(Stack):
         table = ddb.Table(self, "Table", partition_key=ddb.Attribute(name="pk", type=ddb.AttributeType.STRING),
             sort_key=ddb.Attribute(name="sk", type=ddb.AttributeType.STRING),
             billing_mode=ddb.BillingMode.PAY_PER_REQUEST, time_to_live_attribute="expires",
+            stream=ddb.StreamViewType.NEW_IMAGE,
             point_in_time_recovery_specification=ddb.PointInTimeRecoverySpecification(point_in_time_recovery_enabled=True),
             removal_policy=data_removal)
+        trends = s3.Bucket(self, "Trends", block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            encryption=s3.BucketEncryption.S3_MANAGED, enforce_ssl=True,
+            lifecycle_rules=[s3.LifecycleRule(expiration=Duration.days(90))],
+            removal_policy=data_removal, auto_delete_objects=auto_delete)
         # no internet gateway, no NAT: the analyzer can reach S3 and DynamoDB and nothing else
         vpc = ec2.Vpc(self, "Iso", max_azs=2, nat_gateways=0, subnet_configuration=[
             ec2.SubnetConfiguration(name="iso", subnet_type=ec2.SubnetType.PRIVATE_ISOLATED)])
@@ -218,6 +224,36 @@ class Shagun(Stack):
         machine.grant_start_execution(queue_worker)
         queue_worker.add_event_source(les.SqsEventSource(scan_queue, batch_size=10, report_batch_item_failures=True))
 
+        trend_ingest = fn("TrendIngest", "analyzer", "handler.trend_stream", {"TRENDS_BUCKET": trends.bucket_name})
+        trends.grant_write(trend_ingest, "events/*")
+        table.grant_read_write_data(trend_ingest)
+        trend_ingest.add_event_source(les.DynamoEventSource(
+            table, starting_position=lam.StartingPosition.TRIM_HORIZON, batch_size=25, retry_attempts=2))
+
+        glue_db_name = f"shagun_trends_{self.stack_name.lower().replace('-', '_')}"
+        glue_db = glue.CfnDatabase(self, "TrendsDb", catalog_id=self.account,
+            database_input=glue.CfnDatabase.DatabaseInputProperty(name=glue_db_name))
+        glue_tbl = glue.CfnTable(self, "TrendsTbl", catalog_id=self.account, database_name=glue_db_name,
+            table_input=glue.CfnTable.TableInputProperty(
+                name="scan_events", table_type="EXTERNAL_TABLE",
+                storage_descriptor=glue.CfnTable.StorageDescriptorProperty(
+                    location=f"s3://{trends.bucket_name}/events/",
+                    input_format="org.apache.hadoop.mapred.TextInputFormat",
+                    output_format="org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+                    serde_info=glue.CfnTable.SerdeInfoProperty(serialization_library="org.openx.data.jsonserde.JsonSerDe"),
+                    columns=[
+                        glue.CfnTable.ColumnProperty(name="dt", type="string"),
+                        glue.CfnTable.ColumnProperty(name="verdict", type="string"),
+                        glue.CfnTable.ColumnProperty(name="rules", type="array<string>"),
+                    ],
+                ),
+            ))
+        glue_tbl.add_dependency(glue_db)
+        athena.CfnWorkGroup(self, "TrendsWorkgroup", name=f"{self.stack_name}-trends",
+            work_group_configuration=athena.CfnWorkGroup.WorkGroupConfigurationProperty(
+                result_configuration=athena.CfnWorkGroup.ResultConfigurationProperty(
+                    output_location=f"s3://{trends.bucket_name}/athena-results/")))
+
         api_fn = lam.DockerImageFunction(self, "Api",
             code=lam.DockerImageCode.from_image_asset(
                 str(ROOT), file="api/Dockerfile",
@@ -231,15 +267,21 @@ class Shagun(Stack):
                 "QUEUE_URL": scan_queue.queue_url,
                 "ALLOW_ORIGIN": origin,
                 "IGNORE_CERTS": AOSP_TEST_CERTS,
+                "GUARDRAIL_ID": guardrail.attr_guardrail_id,
+                "GUARDRAIL_VERSION": guardrail_ver.attr_version,
+                "VISION_MODEL_ID": "us.amazon.nova-lite-v1:0",
+                "TRENDS_BUCKET": trends.bucket_name,
             })
-        uploads.grant_put(api_fn, "incoming/*")
-        uploads.grant_delete(api_fn, "incoming/*")
+        uploads.grant_read_write(api_fn, "incoming/*")
         uploads.grant_read_write(api_fn, "reports/*")
         table.grant_read_write_data(api_fn)
         machine.grant_start_execution(api_fn); scan_queue.grant_send_messages(api_fn)
         approval_machine.grant_start_execution(api_fn)
         approval_machine.grant_task_response(api_fn)
         api_fn.add_to_role_policy(iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"]))
+        api_fn.add_to_role_policy(iam.PolicyStatement(actions=["bedrock:InvokeModel", "bedrock:ApplyGuardrail"], resources=["*"]))
+        api_fn.add_to_role_policy(iam.PolicyStatement(actions=["transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob"], resources=["*"]))
+        api_fn.add_to_role_policy(iam.PolicyStatement(actions=["translate:TranslateText"], resources=["*"]))
 
         seed_signers = triggers.TriggerFunction(self, "SeedSigners",
             runtime=lam.Runtime.PYTHON_3_12, handler="seed_signers.handler",
@@ -266,6 +308,24 @@ class Shagun(Stack):
         draft_by_id = api.root.add_resource("drafts").add_resource("{id}")
         draft_by_id.add_resource("submit").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
         draft_by_id.add_resource("approve").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
+        checks = api.root.add_resource("checks")
+        checks.add_resource("text").add_method("POST", integ)
+        checks.add_resource("link").add_method("POST", integ)
+        checks.add_resource("upi").add_method("POST", integ)
+        checks.add_resource("screenshot").add_method("POST", integ)
+        voice_in = checks.add_resource("voice-intake")
+        voice_in.add_method("POST", integ)
+        voice_in.add_resource("{id}").add_method("GET", integ)
+        checks.add_resource("voice-triage").add_method("POST", integ)
+        api.root.add_resource("translate").add_method("POST", integ)
+        helper_links = api.root.add_resource("helper-links")
+        helper_links.add_method("POST", integ)
+        helper_links.add_resource("{id}").add_method("GET", integ)
+        comm = api.root.add_resource("community-reports")
+        comm.add_method("POST", integ)
+        comm.add_method("GET", integ)
+        comm.add_resource("{id}").add_resource("moderate").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
+        api.root.add_resource("trends").add_method("GET", integ)
         api.root.add_resource("voice").add_method("POST", integ)
         def vis(n): return {"cloudWatchMetricsEnabled": True, "metricName": n, "sampledRequestsEnabled": False}
         acl = waf.CfnWebACL(self, "Acl", scope="REGIONAL", default_action={"allow": {}}, visibility_config=vis("acl"),

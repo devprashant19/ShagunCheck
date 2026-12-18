@@ -2,14 +2,14 @@
 
 | Requirement | AWS Implementation | Status |
 |---|---|---|
-| Serverless static edge | Private S3 + CloudFront (OAC, HTTPS redirect) | Deployed in `us-east-1` |
-| Public abuse & burst protection | Regional AWS WAFv2 + API Gateway throttling + SQS + DLQ (`QueueWorker`) | Deployed & load-tested (`50/50`, `0` errors) |
-| Air-gapped APK analysis | Container Lambda in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints) | Deployed & route-table verified |
-| Second malware signal | GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + Step Functions polling | Deployed & verified on EICAR (`THREATS_FOUND`) |
-| Persistence & SHA-256 caching | Single-table DynamoDB (24h scan/cache TTL, `IND#` indicator graph, `DRAFT#` reports, PITR) | Deployed & verified |
-| Operator-only sample ingestion | Secrets Manager + `SampleIngest` Lambda -> private `Samples` S3 bucket + isolated `pyzipper` AES unzip | Deployed & tested on 104 MalwareBazaar hashes |
-| Accessible voice & guarded rewording | Amazon Polly (`Kajal` neural `hi-IN`/`en-IN`) + Bedrock Nova Micro behind `WordGuardrail` | Deployed & verified |
-| Governed investigator agent | Strands Agent on AgentCore Runtime (`arm64`) -> IAM SigV4 AgentCore Gateway -> Cedar PolicyEngine (`ENFORCE`) | Deployed & verified (`ALLOW`/`DENY` logged) |
-| Traces, dashboard & alerting | X-Ray active tracing, 5-widget CloudWatch Dashboard (`Shagun-dev-ops`), 4 SNS-wired Alarms | Deployed & forced-alarm tested |
+| Serverless static edge & offline PWA | Private S3 + CloudFront (OAC, HTTPS redirect) + Service Worker (`sw.js`) | Deployed in `us-east-1` |
+| Public abuse & burst protection | Regional AWS WAFv2 + API Gateway throttling (`429` burst verified) + SQS + DLQ | Deployed & verified |
+| Air-gapped APK & repack analysis | Container Lambda in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DDB Endpoints) | Deployed & verified |
+| Second malware signal | GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + SFN polling | Deployed & verified |
+| Single-table DynamoDB & caching | 24h scan/cache TTL, `SIGNER#`, `IND#`, `DRAFT#`, `HELPER#`, `COMMUNITY#ALL`, `TR#`, `TREND#ALL` | Deployed & verified |
+| Operator-only sample pipeline | Secrets Manager + `SampleIngest` Lambda -> private `Samples` S3 (`develop`/`test` + `eval/features`) | Deployed & verified |
+| Hindi PDF, Polly, Vision OCR, Transcribe, Translate | `fpdf2`+`uharfbuzz` S3 presigned PDF, Polly `Kajal`, Nova Lite + `WordGuardrail`, Transcribe, Translate | Deployed & verified |
+| Governed investigator & approval flow | AgentCore Runtime -> IAM Gateway -> Cedar `ENFORCE` -> SFN `DraftApproval` (`.waitForTaskToken`) | Deployed & verified |
+| Anonymous trend analytics & observability | DynamoDB Streams -> `TrendIngest` -> S3 `Trends` + Glue/Athena, EventBridge -> SNS, X-Ray, CloudWatch Dashboard & Alarms | Deployed & verified |
 
-Deliberately excluded: LLM-decided verdicts (verdicts come strictly from deterministic `analyzer/rules.py`), Neptune (simple key lookups fit single-table DynamoDB), Cognito on the public checker (zero-signup emergency UX), EC2/NAT Gateways/SageMaker endpoints (serverless zero-idle cost).
+Deliberately excluded: LLM-decided verdicts, EC2/NAT Gateways/SageMaker endpoints, Cognito on public checking, outbound link probing (`network_requests = 0` on `/checks/link`), and unverified official certificates.

@@ -148,6 +148,98 @@ paths:
           description: Operator authorization required
         "409":
           description: Draft not awaiting approval
+  /checks/text:
+    post:
+      summary: Check pasted scam message using deterministic pattern rules
+      responses:
+        "200": { description: Bilingual message evaluation }
+        "400": { description: Missing text }
+  /checks/link:
+    post:
+      summary: Analyze URL text only without any outbound network request
+      responses:
+        "200": { description: Link text risk signals (network_requests=0) }
+        "400": { description: Invalid URL }
+  /checks/upi:
+    post:
+      summary: Decode upi:// QR string and display bilingual PIN safety warning
+      responses:
+        "200": { description: Decoded payee & PIN warning }
+        "400": { description: Invalid upi:// URI }
+  /checks/screenshot:
+    post:
+      summary: Extract screenshot text via Bedrock Vision + Guardrail for user confirmation
+      responses:
+        "200": { description: Extracted text (requires_confirmation=true) + rule preview }
+        "400": { description: Invalid image }
+  /checks/voice-intake:
+    post:
+      summary: Start Amazon Transcribe speech-to-text job for user-described incident
+      responses:
+        "202": { description: Transcription job started }
+        "400": { description: Invalid audio }
+  /checks/voice-intake/{id}:
+    get:
+      summary: Poll Transcribe transcript for confirmation and deterministic triage steps
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Running or completed transcript + fixed triage tree }
+  /checks/voice-triage:
+    post:
+      summary: Run fixed deterministic triage decision tree on user-confirmed transcript
+      responses:
+        "200": { description: Prioritized first-hour recovery steps }
+  /translate:
+    post:
+      summary: Translate text to regional Indian languages via Amazon Translate (labeled machine-translated)
+      responses:
+        "200": { description: Translated text + machine_translated notice }
+        "400": { description: Unsupported language or empty text }
+  /helper-links:
+    post:
+      summary: Create signed expiring relative helper link for a completed scan
+      responses:
+        "201": { description: Helper link token & TTL }
+  /helper-links/{id}:
+    get:
+      summary: Read non-PII scan result using expiring helper token
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Scan result & recovery guidance }
+        "410": { description: Token expired }
+  /community-reports:
+    post:
+      summary: Submit redacted community scam report (stored hidden until moderated)
+      responses:
+        "201": { description: Stored with status=hidden }
+    get:
+      summary: List published (moderated) community scam reports
+      responses:
+        "200": { description: Approved community reports }
+  /community-reports/{id}/moderate:
+    post:
+      summary: Operator-only (IAM) approve or reject a community report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Moderation status updated }
+        "403": { description: Operator authorization required }
+  /trends:
+    get:
+      summary: Anonymous aggregate verdict counts (suppresses groups < 5)
+      responses:
+        "200": { description: Privacy-preserving counts }
   /voice:
     post:
       summary: Synthesize Hindi or Indian English voice audio via Amazon Polly Kajal neural

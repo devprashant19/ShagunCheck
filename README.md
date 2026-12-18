@@ -1,25 +1,26 @@
 # Shagun Check
 
-Checks a forwarded Android `.apk` file for scam-app danger signs in **Hindi and English** before installation, and guides victims through the critical first hour if they already installed one. Static analysis only — files are never installed or executed.
+Hindi-first serverless AWS application helping people in India check suspicious `.apk` files, scam messages, links, UPI QR codes, screenshots, and voice descriptions, act fast in the critical first hour (`1930` / `cybercrime.gov.in`), and warn family. Static analysis only — files are never installed or executed.
 
 - **Live Web App (AWS CloudFront, `us-east-1`):** https://d2rf4tp7cykcva.cloudfront.net
-- **Architecture & AWS Fit:** [docs/architecture.md](docs/architecture.md) · [docs/aws-fit-audit.md](docs/aws-fit-audit.md) · [decisions.md](decisions.md)
-- **Measured Evaluation & Load Results:** [docs/results.md](docs/results.md)
+- **Accuracy & Trends Pages:** `/accuracy.html` · `/trends.html`
+- **Documentation:** [docs/features.md](docs/features.md) · [docs/architecture.md](docs/architecture.md) · [docs/results.md](docs/results.md) · [docs/aws-fit-audit.md](docs/aws-fit-audit.md) · [decisions.md](decisions.md) · [openapi.yaml](openapi.yaml)
 
-## Implemented AWS Stack
+## Architecture Highlights on AWS (`us-east-1`)
 
-| Component | AWS Services & Verification |
+> Deployed in `us-east-1` (`Shagun-dev`) because `ap-south-1` on this account is capped at `10` Lambda concurrent executions, throttles Nova Micro daily tokens, and lacks Haiku 4.5 quota (`us-east-1` provides `400` concurrency alongside active Bedrock & AgentCore).
+
+| Component | AWS Services |
 |---|---|
-| Edge & Web UI | S3 (`Site`) + CloudFront (`OAC`, HTTPS), bilingual Hindi/English UI, 5-step `1930` / `cybercrime.gov.in` recovery wizard, Web Share family warning card |
-| API & Burst Buffer | Regional WAFv2 + API Gateway (`CloudFront`-only CORS) + Lambda (`Api`, `QueueWorker`) + SQS (`ScanQueue`, `ScanDlq`) + Polly (`POST /voice`, `Kajal` neural) |
-| Air-Gapped Analyzer | Step Functions (`Flow`) + Container Lambda (`Analyze`) in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints) + deterministic `analyzer/rules.py` (`2026.12-2`) |
-| Second Signal | Amazon GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + Step Functions tag polling (`THREATS_FOUND` forces `danger_signs`) |
-| Guarded Summarizer | Amazon Bedrock (`us.amazon.nova-micro-v1:0`) behind `AWS::Bedrock::Guardrail` (`WordGuardrail`) with fixed verified translations as primary/fallback |
-| Campaign Investigator | Amazon Bedrock AgentCore Runtime (`arm64` Strands agent) + AgentCore Gateway (IAM SigV4 MCP) + Cedar PolicyEngine (`ENFORCE`) + scoped DynamoDB IAM (`IND#*` Query, `DRAFT#*` PutItem) |
-| Real-Sample Pipeline | Secrets Manager (`shaguncheck/malwarebazaar-auth-key`) + `SampleIngest` Lambda -> private `Samples` S3 bucket -> isolated `pyzipper` AES extraction (`104` MalwareBazaar hashes) |
-| Operations & CI/CD | DynamoDB `sha256` + `RULES_VERSION` caching, X-Ray tracing, CloudWatch Dashboard (`Shagun-dev-ops`), 4 SNS-wired Alarms, `prod` `RETAIN` policy, GitHub Actions OIDC deploy |
+| Edge, Offline PWA & Transparency | Private S3 (`Site`) + CloudFront (`OAC`, HTTPS), `manifest.webmanifest` + Service Worker (`sw.js`), `/accuracy.html`, `/trends.html` |
+| API & Burst Buffer | Regional WAFv2 + API Gateway (`CloudFront`-only CORS, IAM auth on operator routes) + Container Lambda (`Api`) + SQS (`ScanQueue`, `ScanDlq`) + `QueueWorker` |
+| Air-Gapped APK & Repack Analyzer | Step Functions (`Flow`) + Container Lambda (`Analyze`) in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DynamoDB Gateway Endpoints), `extract.py`, `rules.py`, `official_signers.py`, `links.py` |
+| Second Malware Signal | Amazon GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + Step Functions tag polling |
+| Victim Triage, PDF, Speech & Translation | Hindi/English `1930` recovery wizard, Complaint Pack PDF (`fpdf2` + `uharfbuzz` + `NotoSansDevanagari`, expiring S3 link), Amazon Polly (`Kajal` neural), Amazon Bedrock Nova Lite OCR (`WordGuardrail`), Amazon Transcribe, Amazon Translate (`mr`, `ta`, `te`, `bn`, `gu`), expiring Helper Links, Moderated Community Reports |
+| Campaign Investigation & Approval | Bedrock AgentCore Runtime (`arm64` Strands agent) + AgentCore Gateway (`AWS_IAM` MCP) + Cedar PolicyEngine (`ENFORCE`) + Step Functions `DraftApproval` (`.waitForTaskToken`) + EventBridge `NewCampaignDetected` -> SNS |
+| Anonymous Trends & Observability | DynamoDB Streams -> `TrendIngest` -> S3 (`Trends`) + Glue/Athena (`scan_events`), CloudWatch Dashboard (`Shagun-dev-ops`), X-Ray tracing, SNS Alarms, AWS Budget (`$25/mo`) |
 
-## Local Test & Deploy (Windows PowerShell / Linux)
+## Local Verification & Deployment (Windows PowerShell / Linux)
 
 Requires Python 3.12, Node 22, Docker Desktop (running), and AWS CLI configured for `us-east-1`.
 
@@ -31,12 +32,11 @@ python -m pytest -q tests
 node --check web/app.js
 cd infra
 npx --yes aws-cdk@2.1151.0 synth -q
-npx --yes aws-cdk@2.1151.0 bootstrap
 npx --yes aws-cdk@2.1151.0 deploy -c env=dev
 ```
 
-Set `-c env=prod` for production (`RemovalPolicy.RETAIN` on DynamoDB, S3 buckets, SQS queues, and CloudWatch logs). Remove a dev stack with `npx aws-cdk destroy -c env=dev`.
+Use `-c env=prod` for production (`RemovalPolicy.RETAIN` on data buckets, tables, queues, and logs). Remove a dev stack with `npx aws-cdk destroy -c env=dev`.
 
 ## AI Tools Used
-- Google Antigravity coding assistant (architecture verification, AWS CDK deployment, test automation, and documentation).
-- Amazon Bedrock (`us.amazon.nova-micro-v1:0` behind `WordGuardrail` for optional plain-language summaries; `us.anthropic.claude-haiku-4-5-20251001-v1:0` on AgentCore Runtime for operator campaign investigation).
+- Google Antigravity coding assistant (architecture, CDK infrastructure, deterministic rule testing, evaluation automation, and documentation).
+- Amazon Bedrock (`us.amazon.nova-micro-v1:0` and `us.amazon.nova-lite-v1:0` behind `AWS::Bedrock::Guardrail` for optional calm rewording and screenshot text transcription; `us.anthropic.claude-haiku-4-5-20251001-v1:0` on Bedrock AgentCore Runtime for operator campaign drafting). Deterministic code (`analyzer/rules.py` and `analyzer/scam_text.py`) decides every verdict.

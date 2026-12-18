@@ -29,15 +29,15 @@ Region note: `us-east-1` (`Shagun-dev`) is active because the account in `ap-sou
 ## Tier 3: Other Everyday Scams
 | # | Feature | Status | AWS Services |
 |---:|---|---|---|
-| 17 | Paste a message classifier (digital arrest, electricity, KYC, courier, lottery) | `not built` | Lambda deterministic rules |
-| 18 | URL text-only link warning (zero outbound requests) | `not built` | Lambda |
-| 19 | UPI QR explainer (receiving never needs PIN) | `not built` | Browser decode + Lambda |
-| 20 | Screenshot OCR (`Bedrock Vision` + `Guardrail`, user confirms) | `not built` | Bedrock Vision + Guardrail |
-| 21 | Voice triage (`Transcribe` + fixed decision tree) | `not built` | Amazon Transcribe |
-| 22 | Additional Indian languages + machine-translated label | `not built` | Amazon Translate |
-| 23 | Expiring helper link for a relative | `not built` | Signed token + DynamoDB TTL |
-| 24 | Community report (hidden until moderated) | `not built` | API Gateway + DynamoDB |
-| 25 | Anonymous trend page (no small counts) | `not built` | DynamoDB Streams + S3 + Athena |
-| 26 | Offline-capable low-bandwidth PWA | `not built` | CloudFront + Service Worker |
-| 27 | Abuse protection per route | `shipped` | Regional AWS WAFv2 + API Gateway throttling |
+| 17 | Paste a message classifier (digital arrest, electricity, KYC, courier, lottery) | `shipped` | Lambda deterministic rules (`analyzer/scam_text.py`), tested on written examples |
+| 18 | URL text-only link warning (zero outbound requests) | `shipped` | Lambda `urllib.parse` text rules (socket calls blocked/verified `0`) |
+| 19 | UPI QR explainer (receiving never needs PIN) | `shipped` | Browser `BarcodeDetector` + `POST /checks/upi` deterministic parser |
+| 20 | Screenshot OCR (`Bedrock Vision` + `Guardrail`, user confirms) | `shipped` | `us.amazon.nova-lite-v1:0` + `WordGuardrail` (`requires_confirmation=true`) |
+| 21 | Voice triage (`Transcribe` + fixed decision tree) | `shipped` | Amazon Transcribe (`POST`/`GET /checks/voice-intake`) + `POST /checks/voice-triage` |
+| 22 | Additional Indian languages + machine-translated label | `shipped` | Amazon Translate (`mr`, `ta`, `te`, `bn`, `gu`) + DynamoDB 30d cache + unreviewed notice |
+| 23 | Expiring helper link for a relative | `shipped` | HMAC signed token + DynamoDB TTL (`POST`/`GET /helper-links`, `410` on expiry) |
+| 24 | Community report (hidden until moderated) | `shipped` | PII-redacting `POST /community-reports` (`hidden`) + IAM-protected `/moderate` |
+| 25 | Anonymous trend page (no small counts) | `shipped` | DynamoDB Streams -> `TrendIngest` -> S3 + Glue/Athena + `GET /trends` (`min_count >= 5`) |
+| 26 | Offline-capable low-bandwidth PWA | `shipped` | CloudFront + `manifest.webmanifest` + Service Worker (`web/sw.js`) |
+| 27 | Abuse protection per route | `shipped` | Regional AWS WAFv2 + API Gateway throttling (`20 req/s`, burst `40`) |
 | 28 | Operations dashboard and cost alarm | `shipped` | CloudWatch Dashboard (`Shagun-dev-ops`), X-Ray, Budgets, SNS |

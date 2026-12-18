@@ -39,12 +39,17 @@ def load_signers(ddb_table=None) -> dict:
     if ddb_table is None:
         return merged
     try:
-        resp = ddb_table.scan(
-            FilterExpression="begins_with(pk, :p)",
-            ExpressionAttributeValues={":p": "SIGNER#"},
-            Limit=100,
-        )
-        for item in resp.get("Items", []):
+        items, lek = [], None
+        while True:
+            kw = {"FilterExpression": "begins_with(pk, :p)", "ExpressionAttributeValues": {":p": "SIGNER#"}}
+            if lek:
+                kw["ExclusiveStartKey"] = lek
+            resp = ddb_table.scan(**kw)
+            items.extend(resp.get("Items", []))
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+        for item in items:
             pkg = str(item.get("package") or item.get("pk", "").removeprefix("SIGNER#")).strip()
             if not pkg:
                 continue

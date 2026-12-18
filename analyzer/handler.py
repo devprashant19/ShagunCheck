@@ -266,3 +266,41 @@ def finalize_approval(event, _ctx):
         },
     )
     return {"draftId": draft_id, "approved": approved, "status": status}
+
+
+def trend_stream(event, _ctx):
+    """Consume DynamoDB stream for SCAN# results and write anonymous aggregate events + S3 JSON."""
+    tbl = table()
+    s3 = boto3.client("s3")
+    trends_bucket = os.environ.get("TRENDS_BUCKET")
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    written = 0
+    for rec in event.get("Records", []):
+        if rec.get("eventName") not in ("INSERT", "MODIFY"):
+            continue
+        img = (rec.get("dynamodb") or {}).get("NewImage") or {}
+        pk = (img.get("pk") or {}).get("S", "")
+        if not pk.startswith("SCAN#"):
+            continue
+        res = (img.get("result") or {}).get("M") or {}
+        verdict = (res.get("verdict") or {}).get("S")
+        if not verdict:
+            continue
+        rule_list = [r.get("S") for r in ((res.get("rules") or {}).get("L") or []) if r.get("S")]
+        if trends_bucket:
+            anon_id = hashlib.sha256(f"{pk}:{day}".encode()).hexdigest()[:16]
+            row = {"dt": day, "verdict": verdict, "rules": rule_list}
+            s3.put_object(
+                Bucket=trends_bucket,
+                Key=f"events/dt={day}/{anon_id}.json",
+                Body=(json.dumps(row) + "\n").encode(),
+                ContentType="application/json",
+            )
+        tbl.update_item(
+            Key={"pk": "TREND#ALL", "sk": f"VERDICT#{verdict}"},
+            UpdateExpression="ADD #c :one SET updated = :now",
+            ExpressionAttributeNames={"#c": "count"},
+            ExpressionAttributeValues={":one": 1, ":now": int(time.time())},
+        )
+        written += 1
+    return {"written": written}

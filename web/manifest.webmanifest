@@ -1,0 +1,8 @@
+{
+  "name": "Shagun Check / शगुन चेक",
+  "short_name": "Shagun Check",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b57d0"
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shagun Check — Anonymous Scam Trends / अनाम रुझान</title>
+  <style>
+    body { font: 20px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.25rem; color: #111; background: #fff; }
+    .card { background: #f4f6f8; border: 2px solid #222; border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+    th, td { border: 1px solid #333; padding: .5rem; text-align: left; }
+    a { font-weight: 600; color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="index.html">← Back to Shagun Check / वापस जाएँ</a></p>
+    <h1>Anonymous Scam Trends / अनाम रुझान</h1>
+    <p>Aggregated via DynamoDB Streams → S3 → Amazon Athena. Zero personal data stored; groups smaller than 5 are suppressed.</p>
+    <section class="card">
+      <table>
+        <thead><tr><th>Verdict</th><th>Count (&ge; 5 only)</th></tr></thead>
+        <tbody id="trend-rows"><tr><td colspan="2">Loading…</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script>
+    const api = (window.API || "").replace(/\/$/, "");
+    fetch(api + "/trends").then(r => r.json()).then(d => {
+      const tb = document.getElementById("trend-rows");
+      if (!d.verdicts || !d.verdicts.length) {
+        tb.innerHTML = "<tr><td colspan='2'>No category has reached the privacy threshold (5+) yet.</td></tr>";
+        return;
+      }
+      tb.innerHTML = d.verdicts.map(v => `<tr><td>${v.verdict}</td><td>${v.count}</td></tr>`).join("");
+    }).catch(() => {
+      document.getElementById("trend-rows").innerHTML = "<tr><td colspan='2'>Could not load trends right now.</td></tr>";
+    });
+  </script>
+</body>
+</html>
