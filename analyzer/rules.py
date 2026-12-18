@@ -1,8 +1,12 @@
 """Deterministic verdict. No model is involved. Never outputs "safe"."""
+import json
+import os
 import re
+import time
 from official_signers import check_official_signer, detect_lookalike_package
 
 RULES_VERSION = "2026.12-2"
+_APPCONFIG_CACHE: dict[str, tuple[float, dict]] = {}
 LURE = re.compile(r"(wedding|invit|shaadi|shadi|vivah|marriage|challan|parivah|parivh|rto|kisan|kyc|reward|courier|bill|sbl|sbi)", re.I)
 SMS = {"android.permission.READ_SMS", "android.permission.RECEIVE_SMS"}
 INSTALL = "android.permission.REQUEST_INSTALL_PACKAGES"
@@ -27,7 +31,53 @@ CAUTION_THRESHOLD = 3
 THRESHOLD = 6
 
 
+def get_runtime_rules_config(force_refresh: bool = False) -> dict:
+    """Fetch active rules version and thresholds from AWS AppConfig, falling back safely to bundled constants."""
+    fallback = {
+        "rules_version": RULES_VERSION,
+        "caution_threshold": CAUTION_THRESHOLD,
+        "danger_threshold": THRESHOLD,
+        "source": "bundled",
+    }
+    app = os.environ.get("APPCONFIG_APP", "")
+    env = os.environ.get("APPCONFIG_ENV", "")
+    prof = os.environ.get("APPCONFIG_PROFILE", "")
+    if not (app and env and prof):
+        return fallback
+    cache_key = f"{app}:{env}:{prof}"
+    now = time.time()
+    if not force_refresh and cache_key in _APPCONFIG_CACHE and now - _APPCONFIG_CACHE[cache_key][0] < 60:
+        return _APPCONFIG_CACHE[cache_key][1]
+    try:
+        import boto3
+
+        client = boto3.client("appconfigdata")
+        sess = client.start_configuration_session(
+            ApplicationIdentifier=app,
+            EnvironmentIdentifier=env,
+            ConfigurationProfileIdentifier=prof,
+        )
+        cfg = client.get_latest_configuration(ConfigurationToken=sess["InitialConfigurationToken"])
+        raw = cfg["Configuration"].read()
+        if raw:
+            parsed = json.loads(raw.decode("utf-8"))
+            resolved = {
+                "rules_version": str(parsed.get("rules_version") or RULES_VERSION)[:32],
+                "caution_threshold": int(parsed.get("caution_threshold", CAUTION_THRESHOLD)),
+                "danger_threshold": int(parsed.get("danger_threshold", THRESHOLD)),
+                "source": "appconfig",
+            }
+            _APPCONFIG_CACHE[cache_key] = (now, resolved)
+            return resolved
+        elif cache_key in _APPCONFIG_CACHE:
+            return _APPCONFIG_CACHE[cache_key][1]
+    except Exception:
+        return fallback
+    return fallback
+
+
 def evaluate(facts: dict, signers: dict | None = None) -> dict:
+    cfg = get_runtime_rules_config()
     signer_info = check_official_signer(facts, signers=signers)
     lookalike_info = detect_lookalike_package(facts.get("package", ""), signers=signers)
     enriched = {
@@ -37,13 +87,19 @@ def evaluate(facts: dict, signers: dict | None = None) -> dict:
     }
     fired = [(i, p) for i, p, test in RULES if test(enriched)]
     score = sum(p for _, p in fired)
-    if score >= THRESHOLD:
+    if score >= cfg["danger_threshold"]:
         verdict = "danger_signs"
-    elif score >= CAUTION_THRESHOLD:
+    elif score >= cfg["caution_threshold"]:
         verdict = "caution"
     else:
         verdict = "none_found"
-    out = {"verdict": verdict, "score": score, "rules": [i for i, _ in fired], "rules_version": RULES_VERSION}
+    out = {
+        "verdict": verdict,
+        "score": score,
+        "rules": [i for i, _ in fired],
+        "rules_version": cfg["rules_version"],
+        "rules_source": cfg["source"],
+    }
     if signer_info["official_signer_verified"] is not None:
         out["official_signer_verified"] = signer_info["official_signer_verified"]
         out["official_publisher"] = signer_info["matched_app"]
