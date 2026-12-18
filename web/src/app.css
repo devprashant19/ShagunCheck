@@ -369,3 +369,94 @@ html[data-theme="night"] .tab-pill.active { color: #081210; }
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px;
   color: var(--dim); font-size: 0.9rem;
 }
+
+/* Visual Illustrations & Labeled Overlays */
+.illus-frame {
+  position: relative; overflow: hidden;
+  border-radius: 20px; border: 1px solid var(--line);
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.illus-frame img {
+  display: block; width: 100%; height: auto; object-fit: cover;
+}
+.illus-badge {
+  position: absolute; z-index: 3;
+  padding: 7px 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: 0.78rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.09);
+  animation: floatTag 5.5s ease-in-out infinite;
+}
+.illus-badge.b2 { animation-delay: 1.4s; }
+.illus-badge.b3 { animation-delay: 2.8s; }
+@keyframes floatTag {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.hero-collage {
+  display: grid; gap: 14px;
+}
+.hero-art-box {
+  position: relative; border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--line-strong); background: var(--cream);
+}
+.hero-art-box img {
+  display: block; width: 100%; height: 270px; object-fit: cover;
+}
+
+/* Visual Charts & Graphs */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+.chart-head {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
+}
+.chart-head h4 { font-size: 1rem; font-weight: 700; }
+.chart-sub { font-size: 0.8rem; color: var(--dim); }
+.chart-legend {
+  display: inline-flex; flex-wrap: wrap; gap: 12px;
+  font-size: 0.78rem; font-weight: 600; color: var(--dim);
+}
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.chart-legend i {
+  display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+}
+
+/* Visual Guided Tour Dock & Highlight */
+.tour-focus {
+  outline: 3px solid var(--amber);
+  outline-offset: 8px;
+  border-radius: 24px;
+  transition: outline-offset 0.3s var(--ease-out);
+}
+.tour-dock {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60;
+  width: min(560px, calc(100vw - 24px));
+  padding: 18px 20px;
+  border-radius: 22px;
+  border: 2px solid var(--deep);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  animation: popUp 0.28s var(--spring);
+}
+.tour-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.tour-progress-bar {
+  margin-top: 12px; height: 6px; border-radius: 99px;
+  background: var(--raised); overflow: hidden;
+}
+.tour-progress-bar div {
+  height: 100%; background: var(--deep);
+  transition: width 0.35s var(--ease-out);
+}

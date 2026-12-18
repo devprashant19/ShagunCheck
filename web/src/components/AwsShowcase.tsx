@@ -3,6 +3,7 @@ import { Lock, Server, Database, CheckCircle2, Users } from "lucide-react";
 import { apiJson } from "../api";
 import { useCountUp } from "../motion";
 import { AirGappedVpcSvg, ParentStorySvg } from "./Illustrations";
+import { AccuracyBarChart, ClusterDonutChart, LoadLatencyChart } from "./Charts";
 
 interface AccuracyJson {
   rules_version: string;
@@ -50,11 +51,11 @@ export function AwsShowcase() {
       <section id="proof" className="section reveal">
         <div className="section-head">
           <span className="eyebrow">
-            <CheckCircle2 size={14} /> Real-Data Evaluation &amp; Anonymous Trends
+            <CheckCircle2 size={14} /> Real-Data Evaluation &amp; Visual Analytics
           </span>
-          <h2 className="section-title">Measured on 140 real APKs, zero mock data</h2>
+          <h2 className="section-title">Measured on 140 real APKs &amp; 75 live AWS load scans</h2>
           <p className="lede">
-            Trained and frozen on certificate-clustered SpyNote/SpyMax samples from MalwareBazaar and normal F-Droid APKs (including SMS and notification readers).
+            Certificate-clustered SpyNote/SpyMax samples (MalwareBazaar) and real F-Droid normal apps including SMS/notification readers — frozen before testing.
           </p>
         </div>
 
@@ -78,18 +79,25 @@ export function AwsShowcase() {
         </div>
 
         <div className="grid-2" style={{ marginTop: 20 }}>
+          <AccuracyBarChart />
+          <LoadLatencyChart />
+        </div>
+
+        <div className="grid-3" style={{ marginTop: 20 }}>
+          <ClusterDonutChart />
+
           <div className="card">
-            <h3 style={{ fontSize: "1.2rem", marginBottom: 10 }}>Why This Architecture Matters</h3>
+            <h3 style={{ fontSize: "1.1rem", marginBottom: 10 }}>Family Protection Diagram</h3>
             <ParentStorySvg />
-            <p style={{ fontSize: "0.92rem", color: "var(--dim)", marginTop: 10 }}>
-              Real limits: mostly SpyNote/SpyMax, possible near-copies, not a population survey of live Indian wedding scams. Full details in <a href="/accuracy.html">accuracy.html</a>.
+            <p style={{ fontSize: "0.86rem", color: "var(--dim)", marginTop: 10 }}>
+              Limits: mostly SpyNote/SpyMax; not a population survey of wild wedding scams. See <a href="/accuracy.html">accuracy.html</a>.
             </p>
           </div>
 
           <div className="card">
-            <h3 style={{ fontSize: "1.2rem", marginBottom: 10 }}>Live Anonymous Trends (DynamoDB Streams → S3 → Athena)</h3>
-            <p style={{ fontSize: "0.9rem", color: "var(--dim)", marginBottom: 12 }}>
-              Groups smaller than {trends?.min_count ?? 5} are suppressed to protect privacy; zero user PII is stored.
+            <h3 style={{ fontSize: "1.1rem", marginBottom: 8 }}>Live Anonymous Trends (Athena S3)</h3>
+            <p style={{ fontSize: "0.86rem", color: "var(--dim)", marginBottom: 12 }}>
+              Threshold ≥ {trends?.min_count ?? 5} enforced; small groups suppressed.
             </p>
             {trends && trends.verdicts.length > 0 ? (
               <div style={{ display: "grid", gap: 12 }}>
@@ -110,7 +118,7 @@ export function AwsShowcase() {
                 })}
               </div>
             ) : (
-              <p className="mono">Waiting for threshold &ge; 5 events… (<a href="/trends.html">trends.html</a>)</p>
+              <p className="mono">Waiting for threshold ≥ 5 events… (<a href="/trends.html">trends.html</a>)</p>
             )}
           </div>
         </div>
@@ -121,53 +129,62 @@ export function AwsShowcase() {
           <span className="eyebrow">
             <Server size={14} /> Built End-to-End on AWS (<code className="mono">us-east-1</code>)
           </span>
-          <h2 className="section-title">How every guard is enforced in AWS infrastructure</h2>
+          <h2 className="section-title">Visual AWS Isolation &amp; Governance Blueprint</h2>
           <p className="lede">
-            No LLM chooses a verdict (<code className="mono">analyzer/rules.py</code> decides). No NAT Gateway exists for the analyzer. AgentCore Cedar Policy Engine blocks unapproved tool calls at the gateway layer.
+            Every security boundary is mechanical infrastructure — zero NAT Gateways, deterministic rules (<code className="mono">analyzer/rules.py</code>), and Cedar Gateway policy enforcement.
           </p>
         </div>
 
-        <div className="card">
-          <AirGappedVpcSvg />
-          <div className="grid-3" style={{ marginTop: 20 }}>
-            <div className="card card-raised" style={{ padding: 16 }}>
-              <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
-                <Lock size={17} /> Cedar ENFORCE Policy
-              </h3>
-              <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
-                AgentCore Runtime calls IAM MCP Gateway. Disallowed tool/argument calls are rejected (<code className="mono">-32002 DENY</code>) outside the model and logged in CloudWatch.
-              </p>
-            </div>
-            <div className="card card-raised" style={{ padding: 16 }}>
-              <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
-                <Database size={17} /> Official Signers &amp; SFN Approval
-              </h3>
-              <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
-                Verified SHA-256 certs for <code className="mono">mParivahan</code>, <code className="mono">DigiLocker</code>, <code className="mono">mAadhaar</code>, and <code className="mono">Fossify</code> live in DynamoDB <code className="mono">SIGNER#</code>. Takedown drafts pause on Step Functions <code className="mono">.waitForTaskToken</code>.
-              </p>
-            </div>
-            <div className="card card-raised" style={{ padding: 16 }}>
-              <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
-                <Users size={17} /> Community Scam Reports
-              </h3>
-              <label className="field-label" htmlFor="comm-cat" style={{ marginTop: 8 }}>Category</label>
-              <select id="comm-cat" className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
-                <option value="wedding_apk">Wedding APK</option>
-                <option value="digital_arrest">Digital Arrest</option>
-                <option value="electricity">Electricity / KYC</option>
-                <option value="upi_qr">UPI QR Trap</option>
-              </select>
-              <input id="comm-snip" name="comm_clue" aria-label="Anonymized clue" className="input" style={{ marginTop: 8 }} value={snip} onChange={(e) => setSnip(e.target.value)} placeholder="Scam clue (numbers auto-redacted)" />
-              <button type="button" className="btn" style={{ marginTop: 10, width: "100%" }} onClick={submitCommunity}>
-                Submit (Hidden Until Moderated)
-              </button>
-              {repMsg && <p style={{ fontSize: "0.82rem", marginTop: 6, fontWeight: 600 }}>{repMsg}</p>}
-              {reports.length > 0 && (
-                <ul style={{ marginTop: 8, paddingLeft: 16, fontSize: "0.82rem" }}>
-                  {reports.slice(0, 3).map((r) => <li key={r.reportId}>[{r.category}] {r.text_snippet}</li>)}
-                </ul>
-              )}
-            </div>
+        <div className="grid-2" style={{ marginBottom: 20, alignItems: "stretch" }}>
+          <div className="illus-frame">
+            <img src="/illustrations/aws-vault-recovery.jpg" alt="Isolated deep-teal AWS inspection vault separated from external network waves by an air-gap barrier" style={{ height: "100%" }} />
+            <span className="illus-badge" style={{ top: 14, left: 14 }}>Air-Gapped VPC (nat_gateways = 0)</span>
+            <span className="illus-badge b2" style={{ bottom: 14, left: 14 }}>S3 + DynamoDB Endpoints Only</span>
+            <span className="illus-badge b3" style={{ bottom: 14, right: 14 }}>Beacon 1930 Recovery</span>
+          </div>
+          <div className="card" style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <AirGappedVpcSvg />
+          </div>
+        </div>
+
+        <div className="grid-3">
+          <div className="card card-raised" style={{ padding: 18 }}>
+            <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
+              <Lock size={17} /> Cedar ENFORCE Policy
+            </h3>
+            <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
+              AgentCore Runtime calls IAM MCP Gateway. Disallowed tool/argument calls are rejected (<code className="mono">-32002 DENY</code>) outside the model and logged in CloudWatch.
+            </p>
+          </div>
+          <div className="card card-raised" style={{ padding: 18 }}>
+            <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
+              <Database size={17} /> Official Signers &amp; SFN Approval
+            </h3>
+            <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
+              Verified SHA-256 certs for <code className="mono">mParivahan</code>, <code className="mono">DigiLocker</code>, <code className="mono">mAadhaar</code>, and <code className="mono">Fossify</code> live in DynamoDB <code className="mono">SIGNER#</code>. Drafts pause on Step Functions <code className="mono">.waitForTaskToken</code>.
+            </p>
+          </div>
+          <div className="card card-raised" style={{ padding: 18 }}>
+            <h3 style={{ fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 6 }}>
+              <Users size={17} /> Community Scam Reports
+            </h3>
+            <label className="field-label" htmlFor="comm-cat" style={{ marginTop: 8 }}>Category</label>
+            <select id="comm-cat" className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
+              <option value="wedding_apk">Wedding APK</option>
+              <option value="digital_arrest">Digital Arrest</option>
+              <option value="electricity">Electricity / KYC</option>
+              <option value="upi_qr">UPI QR Trap</option>
+            </select>
+            <input id="comm-snip" name="comm_clue" aria-label="Anonymized clue" className="input" style={{ marginTop: 8 }} value={snip} onChange={(e) => setSnip(e.target.value)} placeholder="Scam clue (numbers auto-redacted)" />
+            <button type="button" className="btn" style={{ marginTop: 10, width: "100%" }} onClick={submitCommunity}>
+              Submit (Hidden Until Moderated)
+            </button>
+            {repMsg && <p style={{ fontSize: "0.82rem", marginTop: 6, fontWeight: 600 }}>{repMsg}</p>}
+            {reports.length > 0 && (
+              <ul style={{ marginTop: 8, paddingLeft: 16, fontSize: "0.82rem" }}>
+                {reports.slice(0, 3).map((r) => <li key={r.reportId}>[{r.category}] {r.text_snippet}</li>)}
+              </ul>
+            )}
           </div>
         </div>
       </section>

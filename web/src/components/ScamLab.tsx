@@ -200,6 +200,32 @@ export function ScamLab() {
         </p>
       </div>
 
+      <div className="grid-2" style={{ alignItems: "center", marginBottom: 20 }}>
+        <div className="illus-frame">
+          <img src="/illustrations/scam-traps-visual.jpg" alt="Visual motifs for wedding card APK, electricity cut-off threat, digital arrest video call, and UPI QR scanner trap" />
+          <span className="illus-badge" style={{ top: 12, left: 12 }}>Wedding APK &amp; Bill Traps</span>
+          <span className="illus-badge b2" style={{ bottom: 12, left: 12 }}>Digital Arrest Call</span>
+          <span className="illus-badge b3" style={{ bottom: 12, right: 12 }}>UPI Collect QR</span>
+        </div>
+        <div className="card card-raised" style={{ padding: 20 }}>
+          <h3 style={{ fontSize: "1.15rem", marginBottom: 8 }}>Four Common Traps Checked Without Guessing</h3>
+          <div className="grid-2" style={{ gap: 10 }}>
+            <button type="button" className="chip-btn" style={{ justifyContent: "flex-start" }} onClick={() => { setTab("msg"); checkMsg(WRITTEN_EXAMPLES[0].txt); }}>
+              1. Digital Arrest Call
+            </button>
+            <button type="button" className="chip-btn" style={{ justifyContent: "flex-start" }} onClick={() => { setTab("msg"); checkMsg(WRITTEN_EXAMPLES[1].txt); }}>
+              2. Bijli Cutoff SMS
+            </button>
+            <button type="button" className="chip-btn" style={{ justifyContent: "flex-start" }} onClick={() => { setTab("link"); checkUrl("http://sbi-kyc.xn--p1ai/login/update.apk"); }}>
+              3. Lookalike APK Link
+            </button>
+            <button type="button" className="chip-btn" style={{ justifyContent: "flex-start" }} onClick={() => { setTab("upi"); checkUpi("upi://pay?pa=prize-claim@ybl&pn=KBC%20Lottery&am=4999&cu=INR&tn=Processing"); }}>
+              4. UPI PIN Receive Trap
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="card">
         <div className="tab-bar" role="tablist" aria-label="Scam check modes">
           <button type="button" role="tab" aria-selected={tab === "msg"} className={`tab-pill ${tab === "msg" ? "active" : ""}`} onClick={() => { setTab("msg"); clearOut(); }}>

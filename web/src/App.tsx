@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall } from "lucide-react";
+import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall, Compass } from "lucide-react";
 import { apiJson, type ScanResult } from "./api";
 import { useNavIndicator, useReveal, useScrolled } from "./motion";
 import { BrandLogo } from "./components/BrandLogo";
 import { HeroCanvas } from "./components/HeroCanvas";
-import { ApkStudio } from "./components/ApkStudio";
+import { ApkStudio, type ApkStudioHandle } from "./components/ApkStudio";
 import { ScamLab } from "./components/ScamLab";
 import { RecoveryWizard } from "./components/RecoveryWizard";
 import { AwsShowcase } from "./components/AwsShowcase";
 import { ResultView } from "./components/ResultView";
+import { TourGuide } from "./components/TourGuide";
 
 export function App() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
+  const apkRef = useRef<ApkStudioHandle | null>(null);
   const scrolled = useScrolled(16);
   const [theme, setTheme] = useState<"cream" | "night">("cream");
   const [activeNav, setActiveNav] = useState("check");
   const [scanning, setScanning] = useState(false);
+  const [tourIdx, setTourIdx] = useState<number | null>(null);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
   const [helperScan, setHelperScan] = useState<ScanResult | null>(null);
   const [helperErr, setHelperErr] = useState("");
@@ -91,6 +94,14 @@ export function App() {
             <button
               type="button"
               className="chip-btn"
+              onClick={() => setTourIdx(tourIdx === null ? 0 : null)}
+              style={{ background: "var(--deep)", color: "#ffffeb", borderColor: "var(--deep)" }}
+            >
+              <Compass size={16} /> Guided Tour
+            </button>
+            <button
+              type="button"
+              className="chip-btn"
               aria-label="Toggle Night Shift theme"
               onClick={() => setTheme((t) => (t === "cream" ? "night" : "cream"))}
             >
@@ -119,35 +130,64 @@ export function App() {
               जाँचो, फिर भरोसा करो — <em>Check any forwarded APK, link or QR</em> before trusting it.
             </h1>
             <p className="lede">
-              When a WhatsApp wedding card, challan notice, or KYC message arrives in the family group, Shagun Check inspects it inside an air-gapped AWS vault, speaks the verdict in Hindi &amp; English via Amazon Polly, and guides victims in the first critical hour.
+              When a fake wedding card <code className="mono">.apk</code>, electricity cutoff notice, or UPI trap lands in WhatsApp, Shagun Check inspects it inside an air-gapped AWS vault, speaks Hindi audio via Polly, and guides families in the first hour.
             </p>
             <div className="actions">
               <button type="button" className="btn btn-primary" onClick={() => scrollTo("check", "check")}>
                 Check a File / फ़ाइल जाँचें <ArrowDown size={18} />
               </button>
+              <button type="button" className="btn btn-blue" onClick={() => setTourIdx(0)}>
+                <Compass size={18} /> Give Me a Tour / टूर देखें
+              </button>
               <button type="button" className="btn btn-coral" onClick={() => scrollTo("recover", "recover")}>
                 <PhoneCall size={18} /> I Already Installed It (1930)
               </button>
             </div>
+            <div className="grid-3" style={{ marginTop: 18, gap: 10 }}>
+              <div className="card card-raised" style={{ padding: "10px 12px" }}>
+                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>16 / 18</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Test Spyware Flagged</div>
+              </div>
+              <div className="card card-raised" style={{ padding: "10px 12px" }}>
+                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>0 / 17</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Normal False Alarms</div>
+              </div>
+              <div className="card card-raised" style={{ padding: "10px 12px" }}>
+                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>nat = 0</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Air-Gapped AWS Vault</div>
+              </div>
+            </div>
           </div>
 
-          <div className="hero-visual">
-            <HeroCanvas pulseActive={scanning} />
-            <div className="hero-badge-row">
-              <span className="stat-pill"><span className="pulse-dot" /> VPC Air-Gapped (nat=0)</span>
-              <span className="stat-pill"><span className="pulse-dot amber" /> GuardDuty S3 Active</span>
-              <span className="stat-pill"><span className="pulse-dot coral" /> Cedar ENFORCE</span>
+          <div className="hero-collage">
+            <div className="hero-art-box">
+              <img src="/illustrations/hero-family-shield.jpg" alt="Indian grandmother and family member using Shagun Check shield to block fake wedding APK invitations" />
+              <span className="illus-badge" style={{ top: 12, left: 12 }}>
+                <span className="pulse-dot" /> Real Family Protection
+              </span>
+              <span className="illus-badge b2" style={{ bottom: 12, right: 12 }}>
+                Fake Wedding Cards Blocked
+              </span>
             </div>
-            <div className="story-ticker">
-              <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Deterministic Verdict Guarantee · 2026.12-2</div>
-              <div className="mono" style={{ fontSize: "0.82rem", color: "var(--dim)", marginTop: 4 }}>
-                16/18 test spyware flagged · 0/17 normal F-Droid false alarms · 50/50 load verified
+
+            <div className="hero-visual" style={{ minHeight: 205 }}>
+              <HeroCanvas pulseActive={scanning} />
+              <div className="hero-badge-row">
+                <span className="stat-pill"><span className="pulse-dot" /> Isolated VPC</span>
+                <span className="stat-pill"><span className="pulse-dot amber" /> GuardDuty S3</span>
+                <span className="stat-pill"><span className="pulse-dot coral" /> Cedar ENFORCE</span>
+              </div>
+              <div className="story-ticker">
+                <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>Deterministic Verdict · No Model Decides · 2026.12-2</div>
+                <div className="mono" style={{ fontSize: "0.78rem", color: "var(--dim)", marginTop: 2 }}>
+                  50/50 AWS concurrent load verified · Offline PWA ready
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <ApkStudio onScanState={setScanning} onOpenRecovery={() => scrollTo("recover", "recover")} />
+        <ApkStudio ref={apkRef} onScanState={setScanning} onOpenRecovery={() => scrollTo("recover", "recover")} />
         <ScamLab />
         <RecoveryWizard />
         <AwsShowcase />
@@ -166,6 +206,12 @@ export function App() {
           </div>
         </footer>
       </main>
+
+      <TourGuide
+        activeIdx={tourIdx}
+        onChange={setTourIdx}
+        onTriggerHashDemo={() => apkRef.current?.runHashDemo()}
+      />
     </div>
   );
 }

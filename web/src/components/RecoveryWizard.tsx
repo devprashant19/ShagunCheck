@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PhoneCall, ExternalLink, Volume2, ArrowLeft, ArrowRight, WifiOff } from "lucide-react";
 import { speakText } from "../api";
+import { GoldenHourTimelineSvg } from "./Charts";
 
 const STEPS = [
   {
@@ -81,7 +82,8 @@ export function RecoveryWizard() {
           </div>
         </div>
 
-        <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.65rem", marginTop: 18 }}>{step.title}</h3>
+        <GoldenHourTimelineSvg activeStep={idx} />
+        <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.65rem", marginTop: 14 }}>{step.title}</h3>
         <p style={{ marginTop: 12, fontSize: "1.12rem", fontWeight: 600 }}>{step.hi}</p>
         <p style={{ marginTop: 8, color: "var(--dim)" }}>{step.en}</p>
 
