@@ -219,3 +219,51 @@ def test_f31_batch_isolation_five_files_one_failure(monkeypatch):
         assert items[1]["status"] == "done" and items[1]["practice"] is True
         assert items[2]["status"] == "done" and items[2]["result"]["verdict"] == "could_not_check"
         assert items[3]["status"] == "queued" and items[4]["status"] == "queued"
+
+
+def test_f54_polly_ssml_digit_by_digit_and_validation(monkeypatch):
+    """F54 passes valid SSML digits to Polly using TextType='ssml' and rejects invalid digit input."""
+    import importlib.util
+    import json
+
+    spec = importlib.util.spec_from_file_location("api_handler_ssml", ROOT / "api" / "handler.py")
+    assert spec and spec.loader
+    api_handler = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(api_handler)
+
+    seen = {}
+
+    class FakeBody:
+        def read(self):
+            return b"ID3-fake-mp3"
+
+    class FakePolly:
+        def synthesize_speech(self, **kw):
+            seen.update(kw)
+            return {"AudioStream": FakeBody()}
+
+    monkeypatch.setattr(api_handler.boto3, "client", lambda svc: FakePolly() if svc == "polly" else None)
+    resp = api_handler.handler(
+        {
+            "httpMethod": "POST",
+            "resource": "/voice",
+            "headers": {},
+            "body": json.dumps({"text": "Call helpline", "lang": "hi", "ssml_digits": "1930"}),
+        },
+        None,
+    )
+    assert resp["statusCode"] == 200
+    assert json.loads(resp["body"])["ssml"] is True
+    assert seen["TextType"] == "ssml"
+    assert '<say-as interpret-as="digits">1930</say-as>' in seen["Text"]
+
+    bad = api_handler.handler(
+        {
+            "httpMethod": "POST",
+            "resource": "/voice",
+            "headers": {},
+            "body": json.dumps({"text": "Bad", "ssml_digits": "1930<script>"}),
+        },
+        None,
+    )
+    assert bad["statusCode"] == 400
