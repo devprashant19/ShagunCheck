@@ -17,9 +17,12 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
   const [trLang, setTrLang] = useState("mr");
   const [translated, setTranslated] = useState<{ text: string; notice: string } | null>(null);
   const [deleted, setDeleted] = useState(false);
+  const [senderPick, setSenderPick] = useState<"" | "family" | "friend" | "unknown" | "skipped">("");
+  const [rescueUrl, setRescueUrl] = useState("");
 
   const v = scan.result.verdict;
   const cls = v === "danger_signs" ? "verdict-danger" : v === "caution" ? "verdict-caution" : "verdict-none";
+  const needsTrace = v === "danger_signs" || v === "caution";
 
   const playVoice = async (lang: "hi" | "en") => {
     setSpeaking(lang);
@@ -67,6 +70,44 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
     }
   };
 
+  const makeRescueLink = async () => {
+    try {
+      const res = await apiJson<{ token: string }>("/rescue-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verdict: v, practice: Boolean(scan.practice) })
+      });
+      const url = `${window.location.origin}/?rescue=${encodeURIComponent(res.token)}`;
+      setRescueUrl(url);
+      try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+      setStatusMsg(`Single-Use Rescue Link (opens once only): ${url}`);
+    } catch {
+      setStatusMsg("Could not create single-use rescue link right now.");
+    }
+  };
+
+  const shareRescueCard = async () => {
+    const senderLabel = senderPick === "family" ? "family member" : senderPick === "friend" ? "friend" : "contact";
+    const msg =
+      `Urgent Alert (${senderLabel}): A file (${fileName || "forwarded APK"}) sent from your phone may carry danger signs.\n` +
+      `IMPORTANT: Call your ${senderLabel} directly on phone — call, do not message inside WhatsApp/SMS.\n` +
+      `हो सकता है आपके फ़ोन से अनजाने में जोखिम भरी फ़ाइल भेजी गई हो। कृपया सीधे फ़ोन कॉल करें — मैसेज न भेजें।\n` +
+      (rescueUrl ? `Single-use rescue guide: ${rescueUrl}` : `Guide: ${window.location.origin}`);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Sender Rescue Card", text: msg });
+        setStatusMsg("Rescue card shared. कॉल करने की सलाह भेजी गई।");
+        return;
+      }
+    } catch { /* fallback */ }
+    try {
+      await navigator.clipboard.writeText(msg);
+      setStatusMsg("Rescue card copied — call the sender directly first. बचाव कार्ड कॉपी हो गया।");
+    } catch {
+      setStatusMsg(msg);
+    }
+  };
+
   const runTranslate = async () => {
     const src = [scan.explanation.en.headline, ...(scan.explanation.en.reasons || [])].join(" ");
     try {
@@ -96,6 +137,14 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
   return (
     <div className={`verdict-box ${cls}`} role="region" aria-live="polite">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+        <span className="stat-pill mono" data-testid="feature-F42">
+          Ref ID: {scan.ref_id || scan.scanId || "local-check"}
+        </span>
+        {scan.practice && (
+          <span className="stat-pill" style={{ background: "var(--amber-bg)", color: "var(--amber-ink)" }}>
+            Practice Simulation · अभ्यास सिमुलेशन (Not in Public Counts)
+          </span>
+        )}
         {scan.skipped_upload && (
           <span className="stat-pill">
             <ShieldCheck size={16} /> Hash Hit — Skipped Upload (Data Saved)
@@ -136,15 +185,17 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
       )}
 
       <div className="actions">
-        <button type="button" className="btn" onClick={() => playVoice("hi")}>
-          {speaking === "hi" ? <span className="wave-bars"><span /><span /><span /><span /></span> : <Volume2 size={18} />}
-          सुनें (हिंदी)
-        </button>
-        <button type="button" className="btn" onClick={() => playVoice("en")}>
-          {speaking === "en" ? <span className="wave-bars"><span /><span /><span /><span /></span> : <Volume2 size={18} />}
-          Listen (English)
-        </button>
-        <button type="button" className="btn btn-primary" onClick={shareFamily}>
+        <span data-testid="feature-F7" style={{ display: "inline-flex", flexWrap: "wrap", gap: 10 }}>
+          <button type="button" className="btn" onClick={() => playVoice("hi")}>
+            {speaking === "hi" ? <span className="wave-bars"><span /><span /><span /><span /></span> : <Volume2 size={18} />}
+            सुनें (हिंदी)
+          </button>
+          <button type="button" className="btn" onClick={() => playVoice("en")}>
+            {speaking === "en" ? <span className="wave-bars"><span /><span /><span /><span /></span> : <Volume2 size={18} />}
+            Listen (English)
+          </button>
+        </span>
+        <button type="button" className="btn btn-primary" data-testid="feature-F6" onClick={shareFamily}>
           <Share2 size={18} /> Warn Family / परिवार को सावधान करें
         </button>
         {onOpenRecovery && (
@@ -174,7 +225,7 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
         <select
           aria-label="Translate verdict into another Indian language"
           className="select"
-          style={{ width: "auto", minWidth: 210 }}
+          style={{ width: "100%", maxWidth: 260 }}
           value={trLang}
           onChange={(e) => setTrLang(e.target.value)}
         >
@@ -193,6 +244,48 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
         <div className="card card-raised" style={{ marginTop: 12, padding: 14 }}>
           <p>{translated.text}</p>
           <p style={{ fontSize: "0.82rem", color: "var(--dim)", marginTop: 4 }}>{translated.notice}</p>
+        </div>
+      )}
+
+      {needsTrace && (
+        <div className="card card-raised" style={{ marginTop: 16, padding: 16 }} data-testid="feature-T1">
+          <p style={{ fontWeight: 700, fontSize: "1.02rem" }}>
+            T1 · Who sent this? / यह फ़ाइल किसने भेजी? <span style={{ fontWeight: 500, fontSize: "0.86rem", color: "var(--dim)" }}>(Optional · Stays in your browser; server learns nothing)</span>
+          </p>
+          <div className="actions" style={{ marginTop: 10 }}>
+            <button type="button" className={`chip-btn`} onClick={() => setSenderPick("family")}>Family / परिवार</button>
+            <button type="button" className={`chip-btn`} onClick={() => setSenderPick("friend")}>Friend / मित्र</button>
+            <button type="button" className={`chip-btn`} onClick={() => setSenderPick("unknown")}>Unknown / अज्ञात</button>
+            <button type="button" className={`chip-btn`} onClick={() => setSenderPick("skipped")}>Skip / छोड़ें</button>
+          </div>
+
+          {senderPick && senderPick !== "skipped" && (
+            <div className="card" style={{ marginTop: 12, padding: 16, borderColor: "var(--coral-ink)" }} data-testid="feature-T2">
+              <p style={{ fontWeight: 700, color: "var(--coral-ink)" }}>
+                T2 · Sender Rescue Card: Call, do not message / सीधे कॉल करें, मैसेज न भेजें
+              </p>
+              <p style={{ marginTop: 6 }}>
+                Your {senderPick}&apos;s phone <strong>may</strong> have sent this APK automatically after clicking a lure.
+                Do not reply inside WhatsApp/SMS — call them by voice so they can uninstall unknown apps and dial 1930 if needed.
+              </p>
+              <p style={{ marginTop: 6 }}>
+                हो सकता है उनके फ़ोन से उनकी जानकारी के बिना यह फ़ाइल आगे भेजी गई हो। चैट में जवाब न दें — <strong>सीधे कॉल करके</strong> उन्हें ऐप हटाने को कहें।
+              </p>
+              <div className="actions" style={{ marginTop: 10 }}>
+                <button type="button" className="btn btn-coral" onClick={shareRescueCard}>
+                  <Share2 size={18} /> Share Rescue Card
+                </button>
+                <button type="button" className="btn" data-testid="feature-T3" onClick={makeRescueLink}>
+                  <Link2 size={18} /> Single-Use Rescue Link (T3)
+                </button>
+              </div>
+              {rescueUrl && (
+                <p className="mono" style={{ fontSize: "0.84rem", marginTop: 8, overflowWrap: "anywhere", wordBreak: "break-all" }}>
+                  1-Time Link: <a href={rescueUrl} style={{ wordBreak: "break-all", whiteSpace: "normal" }}>{rescueUrl}</a>
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
 

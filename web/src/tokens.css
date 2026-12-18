@@ -9,6 +9,7 @@
   --beige: #efeede;
   --beige-strong: #e4e4d0;
   --deep: #034f46;
+  --deep-fg: #ffffeb;
   --deep-soft: rgba(3, 79, 70, 0.1);
   --ink: #181a18;
   --ink-75: rgba(24, 26, 24, 0.78);
@@ -20,6 +21,7 @@
   --accent-fg: #ffffff;
   --coral: #ff6c4c;
   --coral-ink: #8f1d06;
+  --coral-btn-fg: #ffffff;
   --coral-bg: #fff0ec;
   --amber: #ffa946;
   --amber-ink: #6b3d00;
@@ -36,9 +38,9 @@
   --focus: #ffbf47;
   --focus-ring: #181a18;
 
-  --font-display: "Tiro Devanagari Hindi", "EB Garamond", Georgia, serif;
-  --font-ui: "Figtree", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Tiro Devanagari Hindi", "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", Georgia, serif;
+  --font-ui: "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --r-sm: 10px;
   --r-card: 18px;
@@ -58,6 +60,7 @@ html[data-theme="night"] {
   --raised: #212a27;
   --beige-strong: #2c3834;
   --deep: #4fd1b5;
+  --deep-fg: #071915;
   --deep-soft: rgba(79, 209, 181, 0.14);
   --text: #f7f6ea;
   --ink: #f7f6ea;
@@ -70,6 +73,7 @@ html[data-theme="night"] {
   --accent: #7cb0ff;
   --accent-fg: #081326;
   --coral-ink: #ffb3a1;
+  --coral-btn-fg: #2b0904;
   --coral-bg: #351610;
   --amber-ink: #ffd794;
   --amber-bg: #31230a;
@@ -77,4 +81,35 @@ html[data-theme="night"] {
   --lavender: #442b57;
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111514;
+    --surface: #181e1c;
+    --raised: #212a27;
+    --beige-strong: #2c3834;
+    --deep: #4fd1b5;
+    --deep-fg: #071915;
+    --deep-soft: rgba(79, 209, 181, 0.14);
+    --text: #f7f6ea;
+    --ink: #f7f6ea;
+    --ink-75: rgba(247, 246, 234, 0.8);
+    --ink-55: rgba(247, 246, 234, 0.58);
+    --dim: rgba(247, 246, 234, 0.8);
+    --faint: rgba(247, 246, 234, 0.58);
+    --line: rgba(247, 246, 234, 0.15);
+    --line-strong: rgba(247, 246, 234, 0.38);
+    --accent: #7cb0ff;
+    --accent-fg: #081326;
+    --coral-ink: #ffb3a1;
+    --coral-bg: #351610;
+    --amber-ink: #ffd794;
+    --amber-bg: #31230a;
+    --ok-bg: #0f2c24;
+    --lavender: #442b57;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.48);
+  }
 }

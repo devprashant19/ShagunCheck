@@ -258,3 +258,35 @@ paths:
           description: Base64 MP3 audio
         "400":
           description: Empty or invalid text
+  /rescue-links:
+    post:
+      summary: Create single-use expiring rescue link for sender guidance (T3)
+      responses:
+        "201": { description: Single-use token & 24h TTL }
+  /rescue-links/{id}:
+    get:
+      summary: Consume single-use rescue link atomically (T3)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Rescue card guidance ("may", "call, do not message") }
+        "410": { description: Already used or expired }
+  /chain:
+    get:
+      summary: Read anonymous 16-hex token forwarding chain edges excluding practice (T4)
+      responses:
+        "200": { description: Anonymous parent_token -> child_token edges }
+  /chain/edge:
+    post:
+      summary: Record anonymous chain token edge and emit to AppSync Events & Kinesis (T4/T5)
+      responses:
+        "201": { description: Anonymous edge & child_token created }
+        "400": { description: Non-anonymous parent_token rejected }
+  /spread:
+    get:
+      summary: Daily anonymous spread session curve suppressing days under 5 sessions (T5)
+      responses:
+        "200": { description: Spread series matching Athena ShagunSpreadCurve }

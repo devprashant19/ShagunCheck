@@ -1,6 +1,7 @@
 declare global {
   interface Window {
     API?: string;
+    AWS_REGION?: string;
     BarcodeDetector?: new (opts?: { formats: string[] }) => {
       detect: (img: ImageBitmap) => Promise<Array<{ rawValue: string }>>;
     };
@@ -19,12 +20,46 @@ export interface CampaignLink {
   count: number;
 }
 
+export const PRACTICE_DECOY_TEXT = "SHAGUNCHECK-PRACTICE-DECOY-V1";
+
+export interface RescueCardData {
+  status?: string;
+  single_use_consumed?: boolean;
+  verdict?: string;
+  practice?: boolean;
+  headline_en?: string;
+  advice_en?: string;
+  headline_hi?: string;
+  advice_hi?: string;
+  call_rule?: string;
+  steps?: string[];
+  ref_id?: string;
+  error?: string;
+  message_en?: string;
+  message_hi?: string;
+}
+
+export interface ChainEdge {
+  parent_token: string;
+  child_token: string;
+  verdict: string;
+  dt: string;
+  practice?: boolean;
+}
+
+export interface SpreadPoint {
+  dt: string;
+  sessions: number;
+}
+
 export interface ScanResult {
   status?: string;
   scanId?: string;
   hit?: boolean;
   skipped_upload?: boolean;
   cached?: boolean;
+  practice?: boolean;
+  ref_id?: string;
   related?: number;
   links?: CampaignLink[];
   guardduty_status?: string;
@@ -42,7 +77,7 @@ export interface ScanResult {
   network_requests?: number;
 }
 
-const API = () => (window.API || "https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod").replace(/\/$/, "");
+const API = () => (window.API || "").replace(/\/$/, "");
 
 export async function apiJson<T = unknown>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(API() + path, opts);

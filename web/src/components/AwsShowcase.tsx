@@ -127,7 +127,7 @@ export function AwsShowcase() {
       <section id="aws" className="section reveal">
         <div className="section-head">
           <span className="eyebrow">
-            <Server size={14} /> Built End-to-End on AWS (<code className="mono">us-east-1</code>)
+            <Server size={14} /> Built End-to-End on AWS (<code className="mono">{window.AWS_REGION || "ap-south-1"}</code>)
           </span>
           <h2 className="section-title">Visual AWS Isolation &amp; Governance Blueprint</h2>
           <p className="lede">
@@ -137,7 +137,7 @@ export function AwsShowcase() {
 
         <div className="grid-2" style={{ marginBottom: 20, alignItems: "stretch" }}>
           <div className="illus-frame">
-            <img src="/illustrations/aws-vault-recovery.jpg" alt="Isolated deep-teal AWS inspection vault separated from external network waves by an air-gap barrier" style={{ height: "100%" }} />
+            <img src="/illustrations/aws-vault-recovery.webp" loading="lazy" alt="Isolated deep-teal AWS inspection vault separated from external network waves by an air-gap barrier" style={{ height: "100%" }} />
             <span className="illus-badge" style={{ top: 14, left: 14 }}>Air-Gapped VPC (nat_gateways = 0)</span>
             <span className="illus-badge b2" style={{ bottom: 14, left: 14 }}>S3 + DynamoDB Endpoints Only</span>
             <span className="illus-badge b3" style={{ bottom: 14, right: 14 }}>Beacon 1930 Recovery</span>

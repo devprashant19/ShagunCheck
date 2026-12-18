@@ -202,7 +202,7 @@ export function ScamLab() {
 
       <div className="grid-2" style={{ alignItems: "center", marginBottom: 20 }}>
         <div className="illus-frame">
-          <img src="/illustrations/scam-traps-visual.jpg" alt="Visual motifs for wedding card APK, electricity cut-off threat, digital arrest video call, and UPI QR scanner trap" />
+          <img src="/illustrations/scam-traps-visual.webp" loading="lazy" alt="Visual motifs for wedding card APK, electricity cut-off threat, digital arrest video call, and UPI QR scanner trap" />
           <span className="illus-badge" style={{ top: 12, left: 12 }}>Wedding APK &amp; Bill Traps</span>
           <span className="illus-badge b2" style={{ bottom: 12, left: 12 }}>Digital Arrest Call</span>
           <span className="illus-badge b3" style={{ bottom: 12, right: 12 }}>UPI Collect QR</span>

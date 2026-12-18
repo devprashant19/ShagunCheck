@@ -1,12 +1,12 @@
-const CACHE = "shagun-v3";
+const CACHE = "shagun-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./logo.svg",
   "./favicon.svg",
-  "./illustrations/hero-family-shield.jpg",
-  "./illustrations/scam-traps-visual.jpg",
-  "./illustrations/aws-vault-recovery.jpg",
+  "./illustrations/hero-family-shield.webp",
+  "./illustrations/scam-traps-visual.webp",
+  "./illustrations/aws-vault-recovery.webp",
   "./accuracy.html",
   "./results.json",
   "./trends.html",

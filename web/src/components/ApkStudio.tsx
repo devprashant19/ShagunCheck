@@ -1,12 +1,14 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useImperativeHandle, useRef, useState } from "react";
 import { UploadCloud, Shield, Smartphone, FileText, Sparkles, X } from "lucide-react";
-import { apiJson, sha256File, type ScanResult } from "../api";
-import { ResultView } from "./ResultView";
-import { RiskRuleChart } from "./Charts";
+import { apiJson, PRACTICE_DECOY_TEXT, sha256File, type ScanResult } from "../api";
+
+const ResultView = lazy(() => import("./ResultView").then((m) => ({ default: m.ResultView })));
+const RiskRuleChart = lazy(() => import("./Charts").then((m) => ({ default: m.RiskRuleChart })));
 
 interface Props {
   onScanState: (busy: boolean) => void;
   onOpenRecovery: () => void;
+  onResult?: (scan: ScanResult | null) => void;
 }
 
 export interface ApkStudioHandle {
@@ -21,9 +23,11 @@ const STAGES = [
   "5. Verdict & Links"
 ];
 
-export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({ onScanState, onOpenRecovery }, ref) {
+export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({ onScanState, onOpenRecovery, onResult }, ref) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [drag, setDrag] = useState(false);
+  const [elderMode, setElderMode] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [stage, setStage] = useState<number>(-1);
   const [fileName, setFileName] = useState("");
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -41,9 +45,14 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
   const [pdfLink, setPdfLink] = useState("");
   const [pdfStatus, setPdfStatus] = useState("");
 
-  const runFile = async (file: File) => {
+  const publishScan = (res: ScanResult | null) => {
+    setScan(res);
+    onResult?.(res);
+  };
+
+  const runFile = async (file: File, practice = false) => {
     setErrMsg("");
-    setScan(null);
+    publishScan(null);
     setUploadedSid(null);
     setFileName(file.name);
     onScanState(true);
@@ -56,11 +65,11 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
           const lk = await apiJson<ScanResult>("/scans/lookup", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sha256: sha, name: file.name })
+            body: JSON.stringify({ sha256: sha, name: file.name, practice })
           });
           if (lk.hit) {
             setStage(4);
-            setScan(lk);
+            publishScan(lk);
             return;
           }
         } catch { /* fall through to upload */ }
@@ -81,7 +90,7 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
       await apiJson("/scans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scanId: up.scanId, name: file.name })
+        body: JSON.stringify({ scanId: up.scanId, name: file.name, practice })
       });
 
       for (let i = 0; i < 90; i++) {
@@ -89,21 +98,27 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
         const st = await apiJson<ScanResult>(`/scans/${up.scanId}`);
         if (st.status === "done") {
           setStage(4);
-          setScan(st);
+          publishScan(st);
           return;
         }
       }
       throw new Error("timeout");
     } catch {
-      setErrMsg("We could not check this file. Do not install it. हम इस फ़ाइल की जाँच नहीं कर पाए। इसे इंस्टॉल न करें।");
+      setErrMsg("Could not check. Do not install the file. जाँच नहीं हो पाई। फ़ाइल इंस्टॉल न करें।");
     } finally {
       onScanState(false);
     }
   };
 
+  const runPractice = async () => {
+    const f = new File([PRACTICE_DECOY_TEXT], "practice-wedding-invite.apk", { type: "application/vnd.android.package-archive" });
+    setSelectedFile(f);
+    await runFile(f, true);
+  };
+
   const runHashDemo = async () => {
     setErrMsg("");
-    setScan(null);
+    publishScan(null);
     setUploadedSid(null);
     setFileName("Wedding Invitation.apk");
     onScanState(true);
@@ -117,7 +132,7 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
       });
       if (lk.hit) {
         setStage(4);
-        setScan(lk);
+        publishScan(lk);
       } else {
         setStage(-1);
         setErrMsg("24h DynamoDB cache expired for this hash — choose any .apk file above to run a live AWS analysis.");
@@ -153,25 +168,32 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
 
   return (
     <section id="check" className="section reveal">
-      <div className="section-head">
-        <span className="eyebrow">
-          <Shield size={14} /> Tier 1 · Primary File Check
-        </span>
-        <h2 className="section-title">Check an APK before you tap Install / इंस्टॉल करने से पहले जाँचें</h2>
-        <p className="lede">
-          Select a downloaded <code className="mono">.apk</code> from WhatsApp or Downloads. Known SHA-256 hashes resolve locally without uploading; unknown files go to an air-gapped AWS VPC.
-        </p>
+      <div className="section-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, maxWidth: "100%" }}>
+        <div>
+          <span className="eyebrow">
+            <Shield size={14} /> Tier 1 · Primary File Check
+          </span>
+          <h2 className="section-title">Check an APK before you tap Install / इंस्टॉल करने से पहले जाँचें</h2>
+          <p className="lede">
+            Select a downloaded <code className="mono">.apk</code> from WhatsApp or Downloads. Known SHA-256 hashes resolve locally without uploading; unknown files go to an air-gapped AWS VPC.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={`btn ${elderMode ? "btn-primary" : ""}`}
+          data-testid="feature-F34"
+          onClick={() => setElderMode((v) => !v)}
+          style={{ minHeight: 56, fontSize: "1.05rem" }}
+        >
+          {elderMode ? "✓ Elder Mode Active / बुजुर्ग मोड चालू" : "One Big Button (Elder Mode) / बुजुर्ग मोड"}
+        </button>
       </div>
 
-      <div className="grid-2" style={{ alignItems: "start" }}>
-        <div className="card">
+      <div className={elderMode ? "" : "grid-2"} style={{ alignItems: "start" }}>
+        <div className="card" data-testid="feature-F1">
           <div
             className={`dropzone ${drag ? "drag" : ""}`}
-            role="button"
-            tabIndex={0}
-            aria-label="Choose downloaded .apk file to check"
-            onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
+            style={elderMode ? { padding: "36px 22px", borderWidth: 3 } : undefined}
             onDragOver={(e) => {
               e.preventDefault();
               setDrag(true);
@@ -181,38 +203,63 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
               e.preventDefault();
               setDrag(false);
               const f = e.dataTransfer.files[0];
-              if (f) runFile(f);
+              if (f) {
+                setSelectedFile(f);
+                void runFile(f);
+              }
             }}
           >
             {stage >= 0 && stage < 4 && <div className="scan-beam" aria-hidden="true" />}
-            <UploadCloud size={40} style={{ color: "var(--deep)", margin: "0 auto 10px" }} />
-            <p style={{ fontWeight: 700, fontSize: "1.12rem" }}>
+            <UploadCloud size={elderMode ? 52 : 40} style={{ color: "var(--deep)", margin: "0 auto 10px" }} />
+            <p style={{ fontWeight: 700, fontSize: elderMode ? "1.35rem" : "1.12rem" }}>
               {fileName ? `Selected: ${fileName}` : "Tap to choose .apk file or drop here / .apk फ़ाइल चुनें"}
             </p>
             <p style={{ fontSize: "0.9rem", color: "var(--dim)", marginTop: 4 }}>
-              <Smartphone size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> Two-phone tip: send the suspicious file to a relative's phone to check.
+              <Smartphone size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> Two-phone tip: send the suspicious file to a relative&apos;s phone to check.
             </p>
             <input
+              id="f"
               ref={inputRef}
               type="file"
-              className="sr-only"
+              aria-label="Choose downloaded .apk file to check"
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) runFile(f);
+                if (f) {
+                  setSelectedFile(f);
+                  setFileName(f.name);
+                  setErrMsg("");
+                }
               }}
             />
           </div>
 
           <div className="actions">
-            <button type="button" className="btn btn-primary" onClick={() => inputRef.current?.click()}>
-              Choose .apk File / फ़ाइल चुनें
+            <button
+              id="go"
+              type="button"
+              className="btn btn-primary"
+              style={elderMode ? { width: "100%", minHeight: 72, fontSize: "1.25rem" } : undefined}
+              onClick={() => {
+                if (selectedFile) void runFile(selectedFile);
+                else inputRef.current?.click();
+              }}
+            >
+              Check / जाँचें
             </button>
-            <button type="button" className="btn" onClick={runHashDemo}>
-              <Sparkles size={18} /> Live Hash-Skip Demo
+            <button type="button" className="btn" data-testid="feature-T8" onClick={runPractice}>
+              Practice File / अभ्यास फ़ाइल आज़माएँ
             </button>
-            <button type="button" className="btn" onClick={() => setPdfOpen(true)}>
-              <FileText size={18} /> Complaint PDF
-            </button>
+            {!elderMode && (
+              <>
+                <button type="button" className="btn" onClick={runHashDemo}>
+                  <Sparkles size={18} /> Live Hash-Skip Demo
+                </button>
+                <button type="button" className="btn" onClick={() => setPdfOpen(true)}>
+                  <FileText size={18} /> Complaint PDF
+                </button>
+              </>
+            )}
           </div>
 
           {stage >= 0 && (
@@ -227,24 +274,30 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
           )}
 
           {errMsg && (
-            <div className="verdict-box verdict-danger" role="alert">
+            <div className="verdict-box verdict-danger" role="alert" data-testid="feature-F42">
               {errMsg}
             </div>
           )}
 
           {scan && (
-            <ResultView
-              scan={scan}
-              fileName={fileName}
-              uploadedScanId={uploadedSid}
-              onDeleted={() => setUploadedSid(null)}
-              onOpenRecovery={onOpenRecovery}
-              onOpenPdf={() => setPdfOpen(true)}
-            />
+            <Suspense fallback={<div className="verdict-box verdict-none">Loading verdict…</div>}>
+              <ResultView
+                scan={scan}
+                fileName={fileName}
+                uploadedScanId={uploadedSid}
+                onDeleted={() => setUploadedSid(null)}
+                onOpenRecovery={onOpenRecovery}
+                onOpenPdf={() => setPdfOpen(true)}
+              />
+            </Suspense>
           )}
         </div>
 
-        <RiskRuleChart activeRules={scan?.result.rules || []} />
+        {!elderMode && scan && (
+          <Suspense fallback={<div className="card" style={{ minHeight: 240 }}>Loading chart…</div>}>
+            <RiskRuleChart activeRules={scan?.result.rules || []} />
+          </Suspense>
+        )}
       </div>
 
       {pdfOpen && (

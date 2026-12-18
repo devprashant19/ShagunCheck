@@ -4,8 +4,10 @@ __pycache__/
 samples/
 *.zip
 cdk.out/
+cdk-outputs*.json
 .env
 memory.md
 AGENTS.md
+pack/
 web/node_modules/
 web/dist/

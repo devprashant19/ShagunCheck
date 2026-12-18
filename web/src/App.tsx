@@ -1,31 +1,49 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall, Compass } from "lucide-react";
-import { apiJson, type ScanResult } from "./api";
+import { apiJson, type RescueCardData, type ScanResult } from "./api";
 import { useNavIndicator, useReveal, useScrolled } from "./motion";
 import { BrandLogo } from "./components/BrandLogo";
 import { HeroCanvas } from "./components/HeroCanvas";
 import { ApkStudio, type ApkStudioHandle } from "./components/ApkStudio";
-import { ScamLab } from "./components/ScamLab";
 import { RecoveryWizard } from "./components/RecoveryWizard";
-import { AwsShowcase } from "./components/AwsShowcase";
-import { ResultView } from "./components/ResultView";
-import { TourGuide } from "./components/TourGuide";
+import { TracePanel } from "./components/TracePanel";
+
+const ResultView = lazy(() => import("./components/ResultView").then((m) => ({ default: m.ResultView })));
+const ScamLab = lazy(() => import("./components/ScamLab").then((m) => ({ default: m.ScamLab })));
+const AwsShowcase = lazy(() => import("./components/AwsShowcase").then((m) => ({ default: m.AwsShowcase })));
+const TourGuide = lazy(() => import("./components/TourGuide").then((m) => ({ default: m.TourGuide })));
 
 export function App() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const apkRef = useRef<ApkStudioHandle | null>(null);
   const scrolled = useScrolled(16);
-  const [theme, setTheme] = useState<"cream" | "night">("cream");
+  const [theme, setTheme] = useState<"cream" | "night">(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "night" : "cream"
+  );
   const [activeNav, setActiveNav] = useState("check");
   const [scanning, setScanning] = useState(false);
   const [tourIdx, setTourIdx] = useState<number | null>(null);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
   const [helperScan, setHelperScan] = useState<ScanResult | null>(null);
   const [helperErr, setHelperErr] = useState("");
+  const [rescueCard, setRescueCard] = useState<RescueCardData | null>(null);
+  const [rescueErr, setRescueErr] = useState("");
+  const [latestScan, setLatestScan] = useState<ScanResult | null>(null);
+  const [showSecondary, setShowSecondary] = useState(false);
 
   useReveal(rootRef);
   useNavIndicator(navRef, activeNav);
+
+  useEffect(() => {
+    const revealAll = () => setShowSecondary(true);
+    window.addEventListener("scroll", revealAll, { passive: true, once: true });
+    const t = window.setTimeout(revealAll, 1500);
+    return () => {
+      window.removeEventListener("scroll", revealAll);
+      window.clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme === "night" ? "night" : "light");
@@ -43,21 +61,37 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const hp = new URLSearchParams(window.location.search).get("helper");
-    if (!hp) return;
-    apiJson<ScanResult>(`/helper-links/${encodeURIComponent(hp)}`)
-      .then(setHelperScan)
-      .catch(() => setHelperErr("This helper link has expired or is invalid. यह मदद लिंक समाप्त या अमान्य है।"));
+    const q = new URLSearchParams(window.location.search);
+    const hp = q.get("helper");
+    if (hp) {
+      apiJson<ScanResult>(`/helper-links/${encodeURIComponent(hp)}`)
+        .then(setHelperScan)
+        .catch(() => setHelperErr("This helper link has expired or is invalid. यह मदद लिंक समाप्त या अमान्य है।"));
+    }
+    const rp = q.get("rescue");
+    if (rp) {
+      apiJson<RescueCardData>(`/rescue-links/${encodeURIComponent(rp)}`)
+        .then(setRescueCard)
+        .catch((err) => {
+          const msg = err?.body?.message_en || err?.message || "";
+          setRescueErr(
+            msg.toLowerCase().includes("already used") || err?.status === 410
+              ? "This single-use rescue link has already been used. / यह एक-बार उपयोग वाला बचाव लिंक पहले ही उपयोग हो चुका है।"
+              : "Rescue link invalid or expired. / यह बचाव लिंक अमान्य या समाप्त हो गया है।"
+          );
+        });
+    }
   }, []);
 
   const scrollTo = (id: string, key: string) => {
     setActiveNav(key);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    setShowSecondary(true);
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 30);
   };
 
   return (
     <div ref={rootRef}>
-      <a href="#main-content" className="sr-only">Skip to main content</a>
+      <a href="#main-content" className="skip-link sr-only">Skip to main content</a>
 
       <div className="topbar-wrap">
         <header className={`topbar ${scrolled ? "scrolled" : ""}`}>
@@ -95,14 +129,14 @@ export function App() {
               type="button"
               className="chip-btn"
               onClick={() => setTourIdx(tourIdx === null ? 0 : null)}
-              style={{ background: "var(--deep)", color: "#ffffeb", borderColor: "var(--deep)" }}
+              style={{ background: "var(--deep)", color: "var(--deep-fg)", borderColor: "var(--deep)" }}
             >
               <Compass size={16} /> Guided Tour
             </button>
             <button
               type="button"
               className="chip-btn"
-              aria-label="Toggle Night Shift theme"
+              aria-label={theme === "cream" ? "Night theme" : "Cream theme"}
               onClick={() => setTheme((t) => (t === "cream" ? "night" : "cream"))}
             >
               {theme === "cream" ? <Moon size={16} /> : <Sun size={16} />}
@@ -113,11 +147,31 @@ export function App() {
       </div>
 
       <main id="main-content" className="page-wrap">
+        {(rescueCard || rescueErr) && (
+          <section className="card" style={{ marginBottom: 24, borderWidth: 2, borderColor: "var(--coral-ink)" }} aria-live="polite" data-testid="feature-T3">
+            <h2 style={{ fontSize: "1.25rem" }}>Single-Use Sender Rescue Link / एक-बार उपयोग बचाव लिंक</h2>
+            {rescueErr && <div className="verdict-box verdict-danger">{rescueErr}</div>}
+            {rescueCard && (
+              <div className="verdict-box verdict-caution">
+                <p className="mono" style={{ fontSize: "0.85rem" }} data-testid="feature-F42">Ref ID: {rescueCard.ref_id || "rescue"}</p>
+                <h3 style={{ marginTop: 8 }}>{rescueCard.headline_hi}</h3>
+                <p style={{ marginTop: 4 }}>{rescueCard.headline_en}</p>
+                <p style={{ marginTop: 8, fontWeight: 700 }}>{rescueCard.call_rule}</p>
+                <p style={{ marginTop: 6 }}>{rescueCard.advice_hi}</p>
+                <p style={{ marginTop: 4 }}>{rescueCard.advice_en}</p>
+                <ul style={{ margin: "10px 0 0 18px" }}>
+                  {(rescueCard.steps || []).map((st, idx) => <li key={idx}>{st}</li>)}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
         {(helperScan || helperErr) && (
           <section className="card" style={{ marginBottom: 24 }} aria-live="polite">
             <h2 style={{ fontSize: "1.25rem" }}>Relative Helper Link View / परिवारजन मदद परिणाम</h2>
             {helperErr && <p className="verdict-box verdict-danger">{helperErr}</p>}
-            {helperScan && <ResultView scan={helperScan} fileName="Shared Helper View" onOpenRecovery={() => scrollTo("recover", "recover")} />}
+            {helperScan && <Suspense fallback={null}><ResultView scan={helperScan} fileName="Shared Helper View" onOpenRecovery={() => scrollTo("recover", "recover")} /></Suspense>}
           </section>
         )}
 
@@ -161,7 +215,7 @@ export function App() {
 
           <div className="hero-collage">
             <div className="hero-art-box">
-              <img src="/illustrations/hero-family-shield.jpg" alt="Indian grandmother and family member using Shagun Check shield to block fake wedding APK invitations" />
+              <img src="/illustrations/hero-family-shield.webp" alt="Indian grandmother and family member using Shagun Check shield to block fake wedding APK invitations" />
               <span className="illus-badge" style={{ top: 12, left: 12 }}>
                 <span className="pulse-dot" /> Real Family Protection
               </span>
@@ -187,16 +241,21 @@ export function App() {
           </div>
         </section>
 
-        <ApkStudio ref={apkRef} onScanState={setScanning} onOpenRecovery={() => scrollTo("recover", "recover")} />
-        <ScamLab />
+        <ApkStudio ref={apkRef} onScanState={setScanning} onOpenRecovery={() => scrollTo("recover", "recover")} onResult={setLatestScan} />
+        <TracePanel latestVerdict={latestScan?.result?.verdict} latestPractice={latestScan?.practice} />
         <RecoveryWizard />
-        <AwsShowcase />
+        {showSecondary && (
+          <Suspense fallback={null}>
+            <ScamLab />
+            <AwsShowcase />
+          </Suspense>
+        )}
 
         <footer className="footer">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <BrandLogo size={30} />
             <div>
-              <strong>Shagun Check / शगुन चेक</strong> — Serverless AWS Cyber Protection (us-east-1)
+              <strong>Shagun Check / शगुन चेक</strong> — Serverless AWS Cyber Protection ({window.AWS_REGION || "ap-south-1"})
             </div>
           </div>
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
@@ -207,11 +266,15 @@ export function App() {
         </footer>
       </main>
 
-      <TourGuide
-        activeIdx={tourIdx}
-        onChange={setTourIdx}
-        onTriggerHashDemo={() => apkRef.current?.runHashDemo()}
-      />
+      {tourIdx !== null && (
+        <Suspense fallback={null}>
+          <TourGuide
+            activeIdx={tourIdx}
+            onChange={setTourIdx}
+            onTriggerHashDemo={() => apkRef.current?.runHashDemo()}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

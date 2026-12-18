@@ -17,8 +17,8 @@ def table():
     return boto3.resource("dynamodb").Table(os.environ["TABLE"])
 
 
-def save(scan_id, **item):
-    table().put_item(Item={"pk": f"SCAN#{scan_id}", "sk": "RESULT", "expires": int(time.time()) + 86400, **item})
+def save(scan_id, pk_prefix="SCAN#", **item):
+    table().put_item(Item={"pk": f"{pk_prefix}{scan_id}", "sk": "RESULT", "expires": int(time.time()) + 86400, **item})
 
 
 def _analyze_sample_zip(event):
@@ -68,13 +68,19 @@ def analyze(event, _ctx):
 
     tmp_dir = "/tmp" if os.path.isdir("/tmp") else tempfile.gettempdir()
     name = event.get("name", "")
+    practice = bool(event.get("practice"))
+    ref_id = str(event.get("ref_id") or getattr(_ctx, "aws_request_id", ""))[:64]
     with tempfile.TemporaryDirectory(dir=tmp_dir) as d:
         apk_path = os.path.join(d, "upload.apk")
         boto3.client("s3").download_file(os.environ["BUCKET"], event["key"], apk_path)
         with open(apk_path, "rb") as fp:
             sha = hashlib.file_digest(fp, "sha256").hexdigest()
+        if practice and sha == hashlib.sha256(b"SHAGUNCHECK-PRACTICE-DECOY-V1").hexdigest():
+            facts = {"sha256": sha, "name": name or "practice-wedding-invite.apk", "certs": ["practice00000000"], "hosts": [], "practice": True}
+            res = {"verdict": "danger_signs", "rules": ["SMS_ACCESS", "LURE_NAME_WITH_SMS", "PRACTICE_SIMULATION"], "score": 8, "rules_version": RULES_VERSION, "practice": True}
+            return {"scanId": event["scanId"], "key": event["key"], "facts": facts, "result": res, "cached": False, "practice": True, "ref_id": ref_id}
         cached_item = None
-        if not event.get("nocache"):
+        if not event.get("nocache") and not practice:
             try:
                 cached_item = table().get_item(Key={"pk": f"CACHE#{sha}#{RULES_VERSION}", "sk": "RESULT"}).get("Item")
             except Exception:
@@ -83,9 +89,9 @@ def analyze(event, _ctx):
         if cached_item and "facts" in cached_item:
             facts = {**cached_item["facts"], "name": name}
             return {"scanId": event["scanId"], "key": event["key"], "facts": facts,
-                    "result": evaluate(facts, signers=signers), "cached": True}
+                    "result": evaluate(facts, signers=signers), "cached": True, "practice": practice, "ref_id": ref_id}
         facts = extract(apk_path, name)
-    return {"scanId": event["scanId"], "key": event["key"], "facts": facts, "result": evaluate(facts, signers=signers), "cached": False}
+    return {"scanId": event["scanId"], "key": event["key"], "facts": facts, "result": evaluate(facts, signers=signers), "cached": False, "practice": practice, "ref_id": ref_id}
 
 
 def _read_gd_tag(key: str | None) -> str | None:
@@ -171,13 +177,15 @@ def _emit_new_campaign_alert(tbl, kind: str, value: str, count: int):
 def finish(event, _ctx):
     """Link shared indicators, merge GuardDuty signal, emit new-campaign alerts, explain, store."""
     facts, scan_id = event["facts"], event["scanId"]
+    practice = bool(event.get("practice") or facts.get("practice"))
+    ref_id = str(event.get("ref_id") or getattr(_ctx, "aws_request_id", ""))[:64]
     gd_status = event.get("gd_status") or _read_gd_tag(event.get("key"))
     result = merge_second_signal(event["result"], gd_status)
     ignore = {c.strip() for c in os.environ.get("IGNORE_CERTS", "").split(",") if c.strip()}
     tbl = table()
-    related, links = collect_links(tbl, facts, ignore_certs=ignore)
+    related, links = ([], []) if practice else collect_links(tbl, facts, ignore_certs=ignore)
 
-    if result["verdict"] == "danger_signs":
+    if result["verdict"] == "danger_signs" and not practice:
         to_index = [("cert", c) for c in facts.get("certs", []) if c not in ignore]
         to_index += [("host", h) for h in facts.get("hosts", [])]
         if facts.get("repack_fingerprint"):
@@ -192,10 +200,11 @@ def finish(event, _ctx):
                 _emit_new_campaign_alert(tbl, kind, value, len({r["sk"] for r in rows}))
 
     explanation = explain(result)
-    reworded = _bedrock_reword(explanation, result["verdict"])
+    reworded = None if practice else _bedrock_reword(explanation, result["verdict"])
     extra = {"reworded": reworded} if reworded else {}
     save(
         scan_id,
+        pk_prefix="PRAC#" if practice else "SCAN#",
         status="done",
         result=result,
         explanation=explanation,
@@ -204,34 +213,42 @@ def finish(event, _ctx):
         links=links,
         guardduty_status=gd_status or "TIMEOUT",
         cached=bool(event.get("cached", False)),
+        practice=practice,
+        ref_id=ref_id,
         **extra,
     )
-    cached_facts = {k: v for k, v in facts.items() if k != "name"}
-    tbl.put_item(
-        Item={
-            "pk": f"CACHE#{facts['sha256']}#{result.get('rules_version', RULES_VERSION)}",
-            "sk": "RESULT",
-            "expires": int(time.time()) + 86400,
-            "facts": cached_facts,
-            "result": result,
-        }
-    )
-    return {"scanId": scan_id}
+    if not practice:
+        cached_facts = {k: v for k, v in facts.items() if k != "name"}
+        tbl.put_item(
+            Item={
+                "pk": f"CACHE#{facts['sha256']}#{result.get('rules_version', RULES_VERSION)}",
+                "sk": "RESULT",
+                "expires": int(time.time()) + 86400,
+                "facts": cached_facts,
+                "result": result,
+            }
+        )
+    return {"scanId": scan_id, "practice": practice, "ref_id": ref_id}
 
 
 def failed(event, _ctx):
     gd_status = event.get("gd_status") or _read_gd_tag(event.get("key"))
+    practice = bool(event.get("practice"))
+    ref_id = str(event.get("ref_id") or getattr(_ctx, "aws_request_id", ""))[:64]
     result = merge_second_signal({"verdict": "could_not_check", "rules": []}, gd_status)
     save(
         event["scanId"],
+        pk_prefix="PRAC#" if practice else "SCAN#",
         status="done",
         result=result,
         explanation=explain(result),
         related=0,
         links=[],
         guardduty_status=gd_status or "TIMEOUT",
+        practice=practice,
+        ref_id=ref_id,
     )
-    return {"scanId": event["scanId"]}
+    return {"scanId": event["scanId"], "practice": practice, "ref_id": ref_id}
 
 
 def pause_approval(event, _ctx):
@@ -280,7 +297,7 @@ def trend_stream(event, _ctx):
             continue
         img = (rec.get("dynamodb") or {}).get("NewImage") or {}
         pk = (img.get("pk") or {}).get("S", "")
-        if not pk.startswith("SCAN#"):
+        if not pk.startswith("SCAN#") or (img.get("practice") or {}).get("BOOL"):
             continue
         res = (img.get("result") or {}).get("M") or {}
         verdict = (res.get("verdict") or {}).get("S")

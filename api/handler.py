@@ -4,12 +4,15 @@ import hmac
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.request
 import uuid
 from pathlib import Path
 import boto3
+from botocore.auth import SigV4Auth
+from botocore.awsrequest import AWSRequest
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -27,8 +30,10 @@ from sqs_worker import sqs_worker  # noqa: F401
 
 ID = re.compile(r"[0-9a-f]{32}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
+ANON_TOK = re.compile(r"[0-9a-f]{16}")
 HELPER_TOK = re.compile(r"[0-9a-f]{32}\.[0-9a-f]{16}")
 JOB_ID = re.compile(r"shagun-[0-9a-f]{16,32}")
+PRACTICE_SHA256 = hashlib.sha256(b"SHAGUNCHECK-PRACTICE-DECOY-V1").hexdigest()
 MAX_BYTES = 100 * 1024 * 1024
 TRANSLATE_LANGS = {"mr", "ta", "te", "bn", "gu", "hi", "en"}
 TREND_MIN_COUNT = 5
@@ -45,13 +50,16 @@ def s3_client():
     )
 
 
-def reply(code, body):
+def reply(code, body, ref_id=None):
+    hdrs = {
+        "Access-Control-Allow-Origin": os.environ.get("ALLOW_ORIGIN", "*"),
+        "Content-Type": "application/json",
+    }
+    if ref_id:
+        hdrs["X-Ref-Id"] = ref_id
     return {
         "statusCode": code,
-        "headers": {
-            "Access-Control-Allow-Origin": os.environ.get("ALLOW_ORIGIN", "*"),
-            "Content-Type": "application/json",
-        },
+        "headers": hdrs,
         "body": json.dumps(body, default=int, ensure_ascii=False),
     }
 
@@ -85,8 +93,67 @@ def _json_body(event) -> dict:
     return body
 
 
+def _ref_id(event: dict, ctx) -> str:
+    hdrs = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
+    xray = os.environ.get("_X_AMZN_TRACE_ID") or hdrs.get("x-amzn-trace-id") or ""
+    if "Root=" in xray:
+        return xray.split("Root=", 1)[1].split(";", 1)[0][:64]
+    rid = ((event.get("requestContext") or {}).get("requestId")) or getattr(ctx, "aws_request_id", "")
+    return str(rid or f"SC-{uuid.uuid4().hex[:12].upper()}")[:64]
+
+
+def _publish_appsync_edge(edge: dict):
+    endpoint = os.environ.get("APPSYNC_HTTP_ENDPOINT", "").strip()
+    if not endpoint:
+        return
+    try:
+        sess = boto3.Session()
+        creds = sess.get_credentials()
+        if not creds:
+            return
+        region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "ap-south-1"))
+        url = endpoint if endpoint.startswith("https://") else f"https://{endpoint}/event"
+        if not url.endswith("/event"):
+            url = url.rstrip("/") + "/event"
+        payload = json.dumps({"channel": "/shagun/chain", "events": [json.dumps(edge)]})
+        req = AWSRequest(method="POST", url=url, data=payload, headers={"Content-Type": "application/json"})
+        SigV4Auth(creds.get_frozen_credentials(), "appsync", region).add_auth(req)
+        r = urllib.request.Request(url, data=payload.encode(), headers=dict(req.headers), method="POST")
+        with urllib.request.urlopen(r, timeout=3):
+            pass
+    except Exception:
+        pass
+
+
+def _put_spread_record(edge: dict):
+    stream = os.environ.get("SPREAD_STREAM", "").strip()
+    if not stream:
+        return
+    try:
+        row = {
+            "dt": edge["dt"],
+            "session_token": edge["child_token"],
+            "parent_token": edge["parent_token"],
+            "verdict": edge["verdict"],
+            "practice": bool(edge.get("practice", False)),
+        }
+        boto3.client("kinesis").put_record(
+            StreamName=stream,
+            Data=(json.dumps(row) + "\n").encode(),
+            PartitionKey=edge["child_token"],
+        )
+    except Exception:
+        pass
+
+
 def handler(event, _ctx):
     method, path = event["httpMethod"], event["resource"]
+    ref_id = _ref_id(event, _ctx)
+
+    def send(code, body):
+        if isinstance(body, dict) and "ref_id" not in body:
+            body = {**body, "ref_id": ref_id}
+        return reply(code, body, ref_id=ref_id)
     if method == "POST" and path == "/uploads":
         scan_id = uuid.uuid4().hex
         post = s3_client().generate_presigned_post(
@@ -95,17 +162,18 @@ def handler(event, _ctx):
             Conditions=[["content-length-range", 1, MAX_BYTES]],
             ExpiresIn=300,
         )
-        return reply(201, {"scanId": scan_id, "upload": post})
+        return send(201, {"scanId": scan_id, "upload": post})
 
     if method == "POST" and path == "/scans":
         try:
             body = _json_body(event)
             scan_id, name = str(body["scanId"]), str(body.get("name", ""))[:120]
+            practice = bool(body.get("practice", False))
         except (ValueError, KeyError, TypeError, AttributeError):
-            return reply(400, {"error": "scanId is required"})
+            return send(400, {"error": "scanId is required"})
         if not ID.fullmatch(scan_id):
-            return reply(400, {"error": "bad scanId"})
-        payload = {"scanId": scan_id, "key": f"incoming/{scan_id}", "name": name}
+            return send(400, {"error": "bad scanId"})
+        payload = {"scanId": scan_id, "key": f"incoming/{scan_id}", "name": name, "practice": practice, "ref_id": ref_id}
         queue_url = os.environ.get("QUEUE_URL")
         if queue_url:
             boto3.client("sqs").send_message(QueueUrl=queue_url, MessageBody=json.dumps(payload))
@@ -115,27 +183,45 @@ def handler(event, _ctx):
                 sfn.start_execution(stateMachineArn=os.environ["MACHINE"], name=scan_id, input=json.dumps(payload))
             except sfn.exceptions.ExecutionAlreadyExists:
                 pass
-        return reply(202, {"scanId": scan_id})
+        return send(202, {"scanId": scan_id, "practice": practice})
 
     if method == "POST" and path == "/scans/lookup":
         try:
             body = _json_body(event)
             sha = str(body["sha256"]).strip().lower()
             name = str(body.get("name", ""))[:120]
+            practice = bool(body.get("practice", False)) or sha == PRACTICE_SHA256
         except (ValueError, KeyError, TypeError, AttributeError):
-            return reply(400, {"error": "sha256 is required"})
+            return send(400, {"error": "sha256 is required"})
         if not SHA256.fullmatch(sha):
-            return reply(400, {"error": "bad sha256"})
+            return send(400, {"error": "bad sha256"})
+        if practice:
+            res = {"verdict": "danger_signs", "rules": ["SMS_ACCESS", "LURE_NAME_WITH_SMS", "PRACTICE_SIMULATION"], "score": 8, "rules_version": RULES_VERSION, "practice": True}
+            return send(
+                200,
+                {
+                    "hit": True,
+                    "skipped_upload": True,
+                    "cached": False,
+                    "practice": True,
+                    "status": "done",
+                    "scanId": sha[:32],
+                    "result": res,
+                    "explanation": explain(res),
+                    "related": 0,
+                    "links": [],
+                },
+            )
         tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
         cached = tbl.get_item(Key={"pk": f"CACHE#{sha}#{RULES_VERSION}", "sk": "RESULT"}).get("Item")
         if not cached or "facts" not in cached:
-            return reply(200, {"hit": False})
+            return send(200, {"hit": False})
         facts = {**cached["facts"], "name": name}
         signers = load_signers(tbl)
         result = evaluate(facts, signers=signers)
         ignore = {c.strip() for c in os.environ.get("IGNORE_CERTS", "").split(",") if c.strip()}
         related, links = collect_links(tbl, facts, ignore_certs=ignore)
-        return reply(
+        return send(
             200,
             {
                 "hit": True,
@@ -153,36 +239,39 @@ def handler(event, _ctx):
     if method == "GET" and path == "/scans/{id}":
         scan_id = event["pathParameters"]["id"]
         if not ID.fullmatch(scan_id):
-            return reply(400, {"error": "bad scanId"})
-        item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(
-            Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}
-        ).get("Item")
+            return send(400, {"error": "bad scanId"})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        item = tbl.get_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}).get("Item")
         if not item:
-            return reply(200, {"status": "running"})
-        keys = ("status", "result", "explanation", "reworded", "related", "links", "guardduty_status", "cached")
-        return reply(200, {k: item[k] for k in keys if k in item})
+            item = tbl.get_item(Key={"pk": f"PRAC#{scan_id}", "sk": "RESULT"}).get("Item")
+        if not item:
+            return reply(200, {"status": "running"}, ref_id=ref_id)
+        keys = ("status", "result", "explanation", "reworded", "related", "links", "guardduty_status", "cached", "practice", "ref_id")
+        return send(200, {k: item[k] for k in keys if k in item})
 
     if method == "DELETE" and path == "/scans/{id}":
         scan_id = event["pathParameters"]["id"]
         if not ID.fullmatch(scan_id):
-            return reply(400, {"error": "bad scanId"})
+            return send(400, {"error": "bad scanId"})
         try:
             s3_client().delete_object(Bucket=os.environ["BUCKET"], Key=f"incoming/{scan_id}")
         except ClientError:
             pass
-        boto3.resource("dynamodb").Table(os.environ["TABLE"]).delete_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"})
-        return reply(200, {"deleted": True, "scanId": scan_id})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        tbl.delete_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"})
+        tbl.delete_item(Key={"pk": f"PRAC#{scan_id}", "sk": "RESULT"})
+        return reply(200, {"deleted": True, "scanId": scan_id}, ref_id=ref_id)
 
     if method == "POST" and path == "/reports/pdf":
         try:
             body = _json_body(event)
         except (ValueError, TypeError):
-            return reply(400, {"error": "valid json object is required"})
+            return send(400, {"error": "valid json object is required"})
         scan_item = None
         scan_id = str(body.get("scanId", "")).strip()
         if scan_id:
             if not ID.fullmatch(scan_id):
-                return reply(400, {"error": "bad scanId"})
+                return send(400, {"error": "bad scanId"})
             scan_item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(
                 Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}
             ).get("Item")
@@ -199,67 +288,67 @@ def handler(event, _ctx):
             Params={"Bucket": os.environ["BUCKET"], "Key": key, "ResponseContentDisposition": 'attachment; filename="shagun-complaint-pack.pdf"'},
             ExpiresIn=900,
         )
-        return reply(201, {"url": url, "key": key, "expiresIn": 900, "filename": "shagun-complaint-pack.pdf"})
+        return send(201, {"url": url, "key": key, "expiresIn": 900, "filename": "shagun-complaint-pack.pdf"})
 
     if method == "POST" and path == "/drafts/{id}/submit":
         if not _is_operator(event):
-            return reply(403, {"error": "operator authorization required"})
+            return send(403, {"error": "operator authorization required"})
         did = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not ID.fullmatch(did):
-            return reply(400, {"error": "bad draftId"})
+            return send(400, {"error": "bad draftId"})
         item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"DRAFT#{did}", "sk": "REPORT"}).get("Item")
         if not item:
-            return reply(404, {"error": "draft not found"})
+            return send(404, {"error": "draft not found"})
         if item.get("approved"):
-            return reply(409, {"error": "already approved"})
+            return send(409, {"error": "already approved"})
         boto3.client("stepfunctions").start_execution(stateMachineArn=os.environ["APPROVAL_MACHINE"], input=json.dumps({"draftId": did}))
-        return reply(202, {"draftId": did, "status": "pending_approval"})
+        return send(202, {"draftId": did, "status": "pending_approval"})
 
     if method == "POST" and path == "/drafts/{id}/approve":
         if not _is_operator(event):
-            return reply(403, {"error": "operator authorization required"})
+            return send(403, {"error": "operator authorization required"})
         did = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not ID.fullmatch(did):
-            return reply(400, {"error": "bad draftId"})
+            return send(400, {"error": "bad draftId"})
         try:
             body = _json_body(event)
             decision = str(body["decision"]).lower()
             reviewer = str(body.get("reviewer", "operator"))[:80]
         except (ValueError, KeyError, TypeError, AttributeError):
-            return reply(400, {"error": "decision is required"})
+            return send(400, {"error": "decision is required"})
         if decision not in ("approve", "reject"):
-            return reply(400, {"error": "decision must be approve or reject"})
+            return send(400, {"error": "decision must be approve or reject"})
         item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"DRAFT#{did}", "sk": "REPORT"}).get("Item")
         if not item or not item.get("task_token"):
-            return reply(409, {"error": "draft is not awaiting human approval"})
+            return send(409, {"error": "draft is not awaiting human approval"})
         boto3.client("stepfunctions").send_task_success(
             taskToken=item["task_token"],
             output=json.dumps({"draftId": did, "decision": decision, "reviewer": reviewer}),
         )
-        return reply(200, {"draftId": did, "status": "ready" if decision == "approve" else "rejected"})
+        return send(200, {"draftId": did, "status": "ready" if decision == "approve" else "rejected"})
 
     if method == "POST" and path == "/checks/text":
         try:
             txt = str(_json_body(event)["text"]).strip()[:4000]
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "text is required"})
+            return send(400, {"error": "text is required"})
         if not txt:
-            return reply(400, {"error": "text is required"})
-        return reply(200, evaluate_text(txt))
+            return send(400, {"error": "text is required"})
+        return send(200, evaluate_text(txt))
 
     if method == "POST" and path == "/checks/link":
         try:
             url = str(_json_body(event)["url"]).strip()[:1000]
-            return reply(200, evaluate_url(url))
+            return send(200, evaluate_url(url))
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "valid http/https url is required"})
+            return send(400, {"error": "valid http/https url is required"})
 
     if method == "POST" and path == "/checks/upi":
         try:
             qr = str(_json_body(event)["qr"]).strip()[:1500]
-            return reply(200, explain_upi(qr))
+            return send(200, explain_upi(qr))
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "valid upi:// QR string is required"})
+            return send(400, {"error": "valid upi:// QR string is required"})
 
     if method == "POST" and path == "/checks/screenshot":
         try:
@@ -272,7 +361,7 @@ def handler(event, _ctx):
             if not img_bytes or len(img_bytes) > 3 * 1024 * 1024:
                 raise ValueError("image size invalid")
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "valid base64 png/jpeg/webp image (<=3MB) is required"})
+            return send(400, {"error": "valid base64 png/jpeg/webp image (<=3MB) is required"})
         fmt = media.split("/")[-1]
         kw = {
             "modelId": os.environ.get("VISION_MODEL_ID", "us.amazon.nova-lite-v1:0"),
@@ -291,8 +380,8 @@ def handler(event, _ctx):
             resp = boto3.client("bedrock-runtime").converse(**kw)
             extracted = resp["output"]["message"]["content"][0]["text"].strip()
         except Exception:
-            return reply(502, {"error": "could not read screenshot right now; please paste message text manually"})
-        return reply(200, {"extracted_text": extracted, "requires_confirmation": True, "preview": evaluate_text(extracted)})
+            return send(502, {"error": "could not read screenshot right now; please paste message text manually"})
+        return send(200, {"extracted_text": extracted, "requires_confirmation": True, "preview": evaluate_text(extracted)})
 
     if method == "POST" and path == "/checks/voice-intake":
         try:
@@ -305,7 +394,7 @@ def handler(event, _ctx):
             if fmt not in ("wav", "webm", "mp3", "ogg"):
                 fmt = "wav"
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "valid base64 audio (<=5MB) is required"})
+            return send(400, {"error": "valid base64 audio (<=5MB) is required"})
         job_id = f"shagun-{uuid.uuid4().hex[:16]}"
         key = f"incoming/{job_id}.{fmt}"
         s3_client().put_object(Bucket=os.environ["BUCKET"], Key=key, Body=clip)
@@ -315,28 +404,28 @@ def handler(event, _ctx):
             MediaFormat=fmt,
             Media={"MediaFileUri": f"s3://{os.environ['BUCKET']}/{key}"},
         )
-        return reply(202, {"jobId": job_id, "status": "running"})
+        return send(202, {"jobId": job_id, "status": "running"})
 
     if method == "GET" and path == "/checks/voice-intake/{id}":
         job_id = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not JOB_ID.fullmatch(job_id):
-            return reply(400, {"error": "bad jobId"})
+            return send(400, {"error": "bad jobId"})
         job = boto3.client("transcribe").get_transcription_job(TranscriptionJobName=job_id)["TranscriptionJob"]
         st = job["TranscriptionJobStatus"]
         if st in ("QUEUED", "IN_PROGRESS"):
-            return reply(200, {"status": "running", "jobId": job_id})
+            return send(200, {"status": "running", "jobId": job_id})
         if st != "COMPLETED":
-            return reply(502, {"error": "transcription failed; please type what happened"})
+            return send(502, {"error": "transcription failed; please type what happened"})
         data = _fetch_transcript_json(job["Transcript"]["TranscriptFileUri"])
         txt = ((data.get("results") or {}).get("transcripts") or [{}])[0].get("transcript", "")
-        return reply(200, {"status": "done", "jobId": job_id, "transcript": txt, "requires_confirmation": True, "triage": voice_triage(txt)})
+        return send(200, {"status": "done", "jobId": job_id, "transcript": txt, "requires_confirmation": True, "triage": voice_triage(txt)})
 
     if method == "POST" and path == "/checks/voice-triage":
         try:
             txt = str(_json_body(event)["transcript"]).strip()[:2000]
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "transcript is required"})
-        return reply(200, {"transcript": txt, "triage": voice_triage(txt)})
+            return send(400, {"error": "transcript is required"})
+        return send(200, {"transcript": txt, "triage": voice_triage(txt)})
 
     if method == "POST" and path == "/translate":
         try:
@@ -346,7 +435,7 @@ def handler(event, _ctx):
             if not txt or target not in TRANSLATE_LANGS:
                 raise ValueError("bad input")
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "text and supported target_lang (mr,ta,te,bn,gu,hi,en) required"})
+            return send(400, {"error": "text and supported target_lang (mr,ta,te,bn,gu,hi,en) required"})
         tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
         cache_pk = f"TR#{hashlib.sha256(txt.encode()).hexdigest()[:24]}#{target}"
         hit = tbl.get_item(Key={"pk": cache_pk, "sk": "TXT"}).get("Item")
@@ -357,7 +446,7 @@ def handler(event, _ctx):
                 Text=txt, SourceLanguageCode="en", TargetLanguageCode=target
             )["TranslatedText"]
             tbl.put_item(Item={"pk": cache_pk, "sk": "TXT", "translated": translated, "expires": int(time.time()) + 86400 * 30})
-        return reply(
+        return send(
             200,
             {
                 "translated_text": translated,
@@ -373,13 +462,13 @@ def handler(event, _ctx):
             scan_id = str(body["scanId"]).strip()
             ttl = max(60, min(86400, int(body.get("ttl_seconds", 3600))))
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "valid scanId is required"})
+            return send(400, {"error": "valid scanId is required"})
         if not ID.fullmatch(scan_id):
-            return reply(400, {"error": "bad scanId"})
+            return send(400, {"error": "bad scanId"})
         tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
         scan = tbl.get_item(Key={"pk": f"SCAN#{scan_id}", "sk": "RESULT"}).get("Item")
         if not scan or scan.get("status") != "done":
-            return reply(404, {"error": "completed scan not found"})
+            return send(404, {"error": "completed scan not found"})
         raw_id = uuid.uuid4().hex
         tok = f"{raw_id}.{_helper_sig(raw_id)}"
         exp = int(time.time()) + ttl
@@ -393,21 +482,21 @@ def handler(event, _ctx):
                 "links": scan.get("links", []),
             }
         )
-        return reply(201, {"token": tok, "expiresAt": exp})
+        return send(201, {"token": tok, "expiresAt": exp})
 
     if method == "GET" and path == "/helper-links/{id}":
         tok = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not HELPER_TOK.fullmatch(tok):
-            return reply(400, {"error": "bad token"})
+            return send(400, {"error": "bad token"})
         raw_id, sig = tok.split(".", 1)
         if not hmac.compare_digest(sig, _helper_sig(raw_id)):
-            return reply(404, {"error": "invalid token"})
+            return send(404, {"error": "invalid token"})
         item = boto3.resource("dynamodb").Table(os.environ["TABLE"]).get_item(Key={"pk": f"HELPER#{tok}", "sk": "VIEW"}).get("Item")
         if not item:
-            return reply(404, {"error": "helper link not found"})
+            return send(404, {"error": "helper link not found"})
         if int(item.get("expires", 0)) <= int(time.time()):
-            return reply(410, {"error": "helper link expired"})
-        return reply(200, {"result": item["result"], "explanation": item["explanation"], "links": item.get("links", [])})
+            return send(410, {"error": "helper link expired"})
+        return send(200, {"result": item["result"], "explanation": item["explanation"], "links": item.get("links", [])})
 
     if method == "POST" and path == "/community-reports":
         try:
@@ -418,7 +507,7 @@ def handler(event, _ctx):
             if not cat or not snip:
                 raise ValueError("empty")
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "category and text_snippet are required"})
+            return send(400, {"error": "category and text_snippet are required"})
         rid = uuid.uuid4().hex
         boto3.resource("dynamodb").Table(os.environ["TABLE"]).put_item(
             Item={
@@ -433,7 +522,7 @@ def handler(event, _ctx):
                 "created": int(time.time()),
             }
         )
-        return reply(201, {"reportId": rid, "status": "hidden"})
+        return send(201, {"reportId": rid, "status": "hidden"})
 
     if method == "GET" and path == "/community-reports":
         rows = boto3.resource("dynamodb").Table(os.environ["TABLE"]).query(
@@ -443,20 +532,20 @@ def handler(event, _ctx):
             Limit=100,
         ).get("Items", [])
         out = [{"reportId": r["reportId"], "category": r["category"], "text_snippet": r["text_snippet"], "note": r.get("note", "")} for r in rows]
-        return reply(200, {"reports": out})
+        return send(200, {"reports": out})
 
     if method == "POST" and path == "/community-reports/{id}/moderate":
         if not _is_operator(event):
-            return reply(403, {"error": "operator authorization required"})
+            return send(403, {"error": "operator authorization required"})
         rid = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not ID.fullmatch(rid):
-            return reply(400, {"error": "bad reportId"})
+            return send(400, {"error": "bad reportId"})
         try:
             dec = str(_json_body(event)["decision"]).lower()
             if dec not in ("approve", "reject"):
                 raise ValueError("bad")
         except (ValueError, KeyError, TypeError):
-            return reply(400, {"error": "decision must be approve or reject"})
+            return send(400, {"error": "decision must be approve or reject"})
         status = "published" if dec == "approve" else "rejected"
         boto3.resource("dynamodb").Table(os.environ["TABLE"]).update_item(
             Key={"pk": "COMMUNITY#ALL", "sk": f"ITEM#{rid}"},
@@ -465,7 +554,7 @@ def handler(event, _ctx):
             ExpressionAttributeNames={"#s": "status"},
             ExpressionAttributeValues={":a": dec == "approve", ":st": status},
         )
-        return reply(200, {"reportId": rid, "status": status})
+        return send(200, {"reportId": rid, "status": status})
 
     if method == "GET" and path == "/trends":
         rows = boto3.resource("dynamodb").Table(os.environ["TABLE"]).query(
@@ -477,7 +566,7 @@ def handler(event, _ctx):
             for r in rows
             if r["sk"].startswith("VERDICT#") and int(r.get("count", 0)) >= TREND_MIN_COUNT
         ]
-        return reply(200, {"min_count": TREND_MIN_COUNT, "verdicts": verdicts})
+        return send(200, {"min_count": TREND_MIN_COUNT, "verdicts": verdicts})
 
     if method == "POST" and path == "/voice":
         try:
@@ -485,12 +574,168 @@ def handler(event, _ctx):
             text = str(body["text"]).strip()[:600]
             lang = "hi-IN" if body.get("lang") == "hi" else "en-IN"
         except (ValueError, KeyError, TypeError, AttributeError):
-            return reply(400, {"error": "text is required"})
+            return send(400, {"error": "text is required"})
         if not text:
-            return reply(400, {"error": "text is required"})
+            return send(400, {"error": "text is required"})
         audio = boto3.client("polly").synthesize_speech(
             VoiceId="Kajal", Engine="neural", LanguageCode=lang, OutputFormat="mp3", Text=text
         )["AudioStream"].read()
-        return reply(200, {"audio_b64": base64.b64encode(audio).decode("ascii"), "contentType": "audio/mpeg"})
+        return send(200, {"audio_b64": base64.b64encode(audio).decode("ascii"), "contentType": "audio/mpeg"})
 
-    return reply(404, {"error": "not found"})
+    if method == "POST" and path == "/rescue-links":
+        try:
+            body = _json_body(event)
+            verdict = str(body.get("verdict", "caution")).strip()
+            practice = bool(body.get("practice", False))
+            if verdict not in ("danger_signs", "caution", "none_found", "could_not_check"):
+                verdict = "caution"
+        except (ValueError, TypeError, AttributeError):
+            return send(400, {"error": "valid json object is required"})
+        raw_id = uuid.uuid4().hex
+        tok = f"{raw_id}.{_helper_sig(raw_id)}"
+        exp = int(time.time()) + 86400
+        boto3.resource("dynamodb").Table(os.environ["TABLE"]).put_item(
+            Item={
+                "pk": f"RESCUE#{raw_id}",
+                "sk": "META",
+                "used": False,
+                "verdict": verdict,
+                "practice": practice,
+                "expires": exp,
+                "ref_id": ref_id,
+            }
+        )
+        return send(201, {"token": tok, "single_use": True, "expiresAt": exp, "practice": practice})
+
+    if method == "GET" and path == "/rescue-links/{id}":
+        tok = str((event.get("pathParameters") or {}).get("id", "")).strip()
+        if not HELPER_TOK.fullmatch(tok):
+            return send(400, {"error": "bad token"})
+        raw_id, sig = tok.split(".", 1)
+        if not hmac.compare_digest(sig, _helper_sig(raw_id)):
+            return send(404, {"error": "invalid token"})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        now = int(time.time())
+        try:
+            res = tbl.update_item(
+                Key={"pk": f"RESCUE#{raw_id}", "sk": "META"},
+                UpdateExpression="SET used = :t, used_at = :now",
+                ConditionExpression="attribute_exists(pk) AND used = :f AND expires > :now",
+                ExpressionAttributeValues={":t": True, ":f": False, ":now": now},
+                ReturnValues="ALL_NEW",
+            )["Attributes"]
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+            cur = tbl.get_item(Key={"pk": f"RESCUE#{raw_id}", "sk": "META"}).get("Item")
+            if not cur:
+                return send(404, {"error": "rescue link not found"})
+            if cur.get("used"):
+                return send(
+                    410,
+                    {
+                        "error": "already used",
+                        "status": "already_used",
+                        "message_en": "This single-use rescue link has already been used.",
+                        "message_hi": "यह एक-बार उपयोग वाला बचाव लिंक पहले ही उपयोग हो चुका है।",
+                    },
+                )
+            return send(410, {"error": "rescue link expired", "status": "expired"})
+        return send(
+            200,
+            {
+                "status": "ready",
+                "single_use_consumed": True,
+                "verdict": res.get("verdict", "caution"),
+                "practice": bool(res.get("practice", False)),
+                "headline_en": "Alert from someone checking a file forwarded by your phone",
+                "advice_en": "Your phone may have forwarded a risky app without your knowledge. Call them to check; do not message inside WhatsApp or SMS.",
+                "headline_hi": "मित्र चेतावनी: आपके फ़ोन से आगे भेजी गई फ़ाइल में जोखिम हो सकता है",
+                "advice_hi": "हो सकता है आपके फ़ोन से आपकी जानकारी के बिना यह फ़ाइल भेजी गई हो। भेजने वाले को सीधे फ़ोन कॉल करें — मैसेज न भेजें।",
+                "call_rule": "Call, do not message / सीधे कॉल करें, मैसेज न भेजें",
+                "steps": [
+                    "Open Settings -> Apps and remove unknown APKs immediately. / Settings -> Apps से अनजान APK तुरंत हटाएँ।",
+                    "Call 1930 or file at cybercrime.gov.in if any money or OTP is at risk. / 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें।",
+                ],
+            },
+        )
+
+    if method == "POST" and path == "/chain/edge":
+        try:
+            body = _json_body(event)
+            parent = body.get("parent_token")
+            if parent is not None and str(parent).strip() != "":
+                parent = str(parent).strip().lower()
+                if not ANON_TOK.fullmatch(parent):
+                    raise ValueError("bad parent_token")
+            else:
+                parent = "ROOT"
+            verdict = str(body.get("verdict", "caution")).strip()
+            if verdict not in ("danger_signs", "caution", "none_found", "could_not_check"):
+                verdict = "caution"
+            practice = bool(body.get("practice", False))
+        except (ValueError, TypeError, AttributeError):
+            return send(400, {"error": "anonymous 16-hex parent_token (or empty) required"})
+        child = secrets.token_hex(8)
+        dt = time.strftime("%Y-%m-%d", time.gmtime())
+        pk = "PRAC_CHAIN" if practice else "CHAIN"
+        edge = {
+            "parent_token": parent,
+            "child_token": child,
+            "verdict": verdict,
+            "dt": dt,
+            "practice": practice,
+        }
+        boto3.resource("dynamodb").Table(os.environ["TABLE"]).put_item(
+            Item={
+                "pk": pk,
+                "sk": f"{int(time.time() * 1000):013d}#{child}",
+                **edge,
+                "expires": int(time.time()) + 86400 * 30,
+            }
+        )
+        _publish_appsync_edge(edge)
+        _put_spread_record(edge)
+        return send(201, edge)
+
+    if method == "GET" and path == "/chain":
+        rows = boto3.resource("dynamodb").Table(os.environ["TABLE"]).query(
+            KeyConditionExpression="pk = :p",
+            ExpressionAttributeValues={":p": "CHAIN"},
+            ScanIndexForward=False,
+            Limit=40,
+        ).get("Items", [])
+        edges = [
+            {"parent_token": r["parent_token"], "child_token": r["child_token"], "verdict": r.get("verdict", "caution"), "dt": r.get("dt", "")}
+            for r in rows
+        ]
+        return send(200, {"edges": edges, "tokens_only": True})
+
+    if method == "GET" and path == "/spread":
+        rows = boto3.resource("dynamodb").Table(os.environ["TABLE"]).query(
+            KeyConditionExpression="pk = :p",
+            ExpressionAttributeValues={":p": "CHAIN"},
+            Limit=500,
+        ).get("Items", [])
+        by_day: dict[str, set[str]] = {}
+        for r in rows:
+            if r.get("practice"):
+                continue
+            by_day.setdefault(r.get("dt", "unknown"), set()).add(r["child_token"])
+        series = [
+            {"dt": d, "sessions": len(toks)}
+            for d, toks in sorted(by_day.items())
+            if len(toks) >= TREND_MIN_COUNT
+        ]
+        suppressed = sum(1 for toks in by_day.values() if len(toks) < TREND_MIN_COUNT)
+        return send(
+            200,
+            {
+                "min_sessions": TREND_MIN_COUNT,
+                "series": series,
+                "suppressed_dates": suppressed,
+                "saved_query": "ShagunSpreadCurve",
+            },
+        )
+
+    return send(404, {"error": "not found"})

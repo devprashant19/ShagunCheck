@@ -1,15 +1,17 @@
+import hashlib
 import os
 from pathlib import Path
 import aws_cdk as cdk
-from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_athena as athena, aws_apigateway as apigw,
-    aws_bedrock as br, aws_bedrockagentcore as ac, aws_cloudfront as cf, aws_cloudfront_origins as origins,
-    aws_cloudwatch as cw, aws_cloudwatch_actions as cw_actions, aws_dynamodb as ddb, aws_ec2 as ec2,
-    aws_ecr_assets as ecr_assets, aws_events as events, aws_events_targets as event_targets,
-    aws_glue as glue, aws_guardduty as gd, aws_iam as iam, aws_lambda as lam,
-    aws_lambda_event_sources as les, aws_logs as logs,
-    aws_s3 as s3, aws_s3_deployment as s3d, aws_secretsmanager as sm, aws_sns as sns,
-    aws_sns_subscriptions as subs, aws_sqs as sqs, aws_stepfunctions as sfn,
-    aws_stepfunctions_tasks as tasks, aws_wafv2 as waf, triggers)
+from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_appsync as appsync, aws_athena as athena,
+    aws_apigateway as apigw, aws_bedrock as br, aws_bedrockagentcore as ac, aws_cloudfront as cf,
+    aws_cloudfront_origins as origins, aws_cloudwatch as cw, aws_cloudwatch_actions as cw_actions,
+    aws_dynamodb as ddb, aws_ec2 as ec2, aws_ecr_assets as ecr_assets, aws_events as events,
+    aws_events_targets as event_targets, aws_glue as glue, aws_guardduty as gd, aws_iam as iam,
+    aws_kinesis as kinesis, aws_kinesisfirehose as firehose, aws_lambda as lam,
+    aws_lambda_event_sources as les, aws_logs as logs, aws_s3 as s3, aws_s3_deployment as s3d,
+    aws_secretsmanager as sm, aws_sns as sns, aws_sns_subscriptions as subs, aws_sqs as sqs,
+    aws_stepfunctions as sfn, aws_stepfunctions_tasks as tasks, aws_synthetics as synthetics,
+    aws_wafv2 as waf, triggers)
 ROOT = Path(__file__).resolve().parents[1]
 AOSP_TEST_CERTS = ",".join([
     "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",  # AOSP testkey
@@ -24,12 +26,29 @@ class Shagun(Stack):
         is_prod = (self.node.try_get_context("env") or "dev") == "prod"
         data_removal = RemovalPolicy.RETAIN if is_prod else RemovalPolicy.DESTROY
         auto_delete = not is_prod
+        is_ap_south = cdk.CfnCondition(
+            self, "IsApSouth1", expression=cdk.Fn.condition_equals(cdk.Aws.REGION, "ap-south-1")
+        )
+        reword_model_id = cdk.Token.as_string(
+            cdk.Fn.condition_if(is_ap_south.logical_id, "apac.amazon.nova-micro-v1:0", "us.amazon.nova-micro-v1:0")
+        )
+        vision_model_id = cdk.Token.as_string(
+            cdk.Fn.condition_if(is_ap_south.logical_id, "apac.amazon.nova-lite-v1:0", "us.amazon.nova-lite-v1:0")
+        )
+        agent_model_id = cdk.Token.as_string(
+            cdk.Fn.condition_if(
+                is_ap_south.logical_id,
+                "in.anthropic.claude-haiku-4-5-20251001-v1:0",
+                "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            )
+        )
 
         site = s3.Bucket(self, "Site", block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
             enforce_ssl=True, removal_policy=data_removal, auto_delete_objects=auto_delete)
         dist = cf.Distribution(self, "Cdn", default_root_object="index.html",
             default_behavior=cf.BehaviorOptions(origin=origins.S3BucketOrigin.with_origin_access_control(site),
-                viewer_protocol_policy=cf.ViewerProtocolPolicy.REDIRECT_TO_HTTPS))
+                viewer_protocol_policy=cf.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                response_headers_policy=cf.ResponseHeadersPolicy.SECURITY_HEADERS))
         origin = f"https://{dist.distribution_domain_name}"
 
         uploads = s3.Bucket(self, "Uploads", block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
@@ -100,7 +119,7 @@ class Shagun(Stack):
             "IGNORE_CERTS": AOSP_TEST_CERTS,
             "GUARDRAIL_ID": guardrail.attr_guardrail_id,
             "GUARDRAIL_VERSION": guardrail_ver.attr_version,
-            "REWORD_MODEL_ID": "us.amazon.nova-micro-v1:0",
+            "REWORD_MODEL_ID": reword_model_id,
             "ALERT_BUS": "default",
         })
         finish.add_to_role_policy(iam.PolicyStatement(
@@ -254,6 +273,74 @@ class Shagun(Stack):
                 result_configuration=athena.CfnWorkGroup.ResultConfigurationProperty(
                     output_location=f"s3://{trends.bucket_name}/athena-results/")))
 
+        # T4: Anonymous token chain AppSync Event API
+        chain_api = appsync.CfnApi(
+            self, "ChainEventsApi",
+            name=f"{self.stack_name}-chain-events",
+            event_config=appsync.CfnApi.EventConfigProperty(
+                auth_providers=[appsync.CfnApi.AuthProviderProperty(auth_type="AWS_IAM")],
+                connection_auth_modes=[appsync.CfnApi.AuthModeProperty(auth_type="AWS_IAM")],
+                default_publish_auth_modes=[appsync.CfnApi.AuthModeProperty(auth_type="AWS_IAM")],
+                default_subscribe_auth_modes=[appsync.CfnApi.AuthModeProperty(auth_type="AWS_IAM")],
+            ),
+        )
+        chain_ns = appsync.CfnChannelNamespace(
+            self, "ChainEventsNs",
+            api_id=chain_api.attr_api_id,
+            name="shagun",
+        )
+        chain_ns.add_dependency(chain_api)
+
+        # T5: Kinesis Data Stream -> Firehose -> S3 spread/ -> Athena saved query (min 5 sessions)
+        spread_stream = kinesis.Stream(self, "SpreadStream", shard_count=1, retention_period=Duration.hours(24))
+        fh_role = iam.Role(self, "SpreadFirehoseRole", assumed_by=iam.ServicePrincipal("firehose.amazonaws.com"))
+        spread_stream.grant_read(fh_role)
+        trends.grant_read_write(fh_role, "spread/*")
+        fh_stream = firehose.CfnDeliveryStream(
+            self, "SpreadFirehose",
+            delivery_stream_type="KinesisStreamAsSource",
+            kinesis_stream_source_configuration=firehose.CfnDeliveryStream.KinesisStreamSourceConfigurationProperty(
+                kinesis_stream_arn=spread_stream.stream_arn, role_arn=fh_role.role_arn
+            ),
+            extended_s3_destination_configuration=firehose.CfnDeliveryStream.ExtendedS3DestinationConfigurationProperty(
+                bucket_arn=trends.bucket_arn,
+                role_arn=fh_role.role_arn,
+                prefix="spread/",
+                error_output_prefix="spread-err/",
+                buffering_hints=firehose.CfnDeliveryStream.BufferingHintsProperty(interval_in_seconds=300, size_in_m_bs=1),
+                compression_format="UNCOMPRESSED",
+            ),
+        )
+        fh_stream.node.add_dependency(fh_role)
+        spread_tbl = glue.CfnTable(
+            self, "SpreadTbl", catalog_id=self.account, database_name=glue_db_name,
+            table_input=glue.CfnTable.TableInputProperty(
+                name="spread_events", table_type="EXTERNAL_TABLE",
+                storage_descriptor=glue.CfnTable.StorageDescriptorProperty(
+                    location=f"s3://{trends.bucket_name}/spread/",
+                    input_format="org.apache.hadoop.mapred.TextInputFormat",
+                    output_format="org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+                    serde_info=glue.CfnTable.SerdeInfoProperty(serialization_library="org.openx.data.jsonserde.JsonSerDe"),
+                    columns=[
+                        glue.CfnTable.ColumnProperty(name="dt", type="string"),
+                        glue.CfnTable.ColumnProperty(name="session_token", type="string"),
+                        glue.CfnTable.ColumnProperty(name="parent_token", type="string"),
+                        glue.CfnTable.ColumnProperty(name="verdict", type="string"),
+                        glue.CfnTable.ColumnProperty(name="practice", type="boolean"),
+                    ],
+                ),
+            ),
+        )
+        spread_tbl.add_dependency(glue_db)
+        athena.CfnNamedQuery(
+            self, "SpreadCurveQuery",
+            database=glue_db_name,
+            work_group=f"{self.stack_name}-trends",
+            name=f"{self.stack_name}-ShagunSpreadCurve",
+            description="Reproducible anonymous spread curve excluding practice runs and buckets < 5 sessions",
+            query_string=f"SELECT dt, COUNT(DISTINCT session_token) AS sessions FROM {glue_db_name}.spread_events WHERE practice = false GROUP BY dt HAVING COUNT(DISTINCT session_token) >= 5 ORDER BY dt DESC;",
+        )
+
         api_fn = lam.DockerImageFunction(self, "Api",
             code=lam.DockerImageCode.from_image_asset(
                 str(ROOT), file="api/Dockerfile",
@@ -269,9 +356,16 @@ class Shagun(Stack):
                 "IGNORE_CERTS": AOSP_TEST_CERTS,
                 "GUARDRAIL_ID": guardrail.attr_guardrail_id,
                 "GUARDRAIL_VERSION": guardrail_ver.attr_version,
-                "VISION_MODEL_ID": "us.amazon.nova-lite-v1:0",
+                "VISION_MODEL_ID": vision_model_id,
                 "TRENDS_BUCKET": trends.bucket_name,
+                "SPREAD_STREAM": spread_stream.stream_name,
+                "APPSYNC_HTTP_ENDPOINT": chain_api.attr_dns_http,
             })
+        spread_stream.grant_write(api_fn)
+        api_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["appsync:EventPublish"],
+            resources=[f"arn:aws:appsync:{self.region}:{self.account}:apis/{chain_api.attr_api_id}/*"],
+        ))
         uploads.grant_read_write(api_fn, "incoming/*")
         uploads.grant_read_write(api_fn, "reports/*")
         table.grant_read_write_data(api_fn)
@@ -327,6 +421,13 @@ class Shagun(Stack):
         comm.add_resource("{id}").add_resource("moderate").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
         api.root.add_resource("trends").add_method("GET", integ)
         api.root.add_resource("voice").add_method("POST", integ)
+        rescue_links = api.root.add_resource("rescue-links")
+        rescue_links.add_method("POST", integ)
+        rescue_links.add_resource("{id}").add_method("GET", integ)
+        chain_res = api.root.add_resource("chain")
+        chain_res.add_method("GET", integ)
+        chain_res.add_resource("edge").add_method("POST", integ)
+        api.root.add_resource("spread").add_method("GET", integ)
         def vis(n): return {"cloudWatchMetricsEnabled": True, "metricName": n, "sampledRequestsEnabled": False}
         acl = waf.CfnWebACL(self, "Acl", scope="REGIONAL", default_action={"allow": {}}, visibility_config=vis("acl"),
             rules=[{"name": "rate", "priority": 1, "action": {"block": {}}, "visibilityConfig": vis("rate"),
@@ -334,7 +435,7 @@ class Shagun(Stack):
         waf.CfnWebACLAssociation(self, "AclApi", web_acl_arn=acl.attr_arn, resource_arn=api.deployment_stage.stage_arn)
 
         s3d.BucketDeployment(self, "Web", destination_bucket=site, distribution=dist,
-            sources=[s3d.Source.asset(str(ROOT / "web" / "dist")), s3d.Source.data("config.js", f"window.API='{api.url}';")])
+            sources=[s3d.Source.asset(str(ROOT / "web" / "dist")), s3d.Source.data("config.js", f"window.API='{api.url}';window.AWS_REGION='{self.region}';")])
 
         # SNS Alerting + CloudWatch Alarms + Operational Dashboard
         alerts_topic = sns.Topic(self, "AlertsTopic", display_name=f"{self.stack_name} Operational Alerts")
@@ -353,7 +454,58 @@ class Shagun(Stack):
             metric=dlq.metric_approximate_number_of_messages_visible(), threshold=1, evaluation_periods=1)
         alarm_api_5xx = cw.Alarm(self, "Api5xx",
             metric=api.metric_server_error(), threshold=1, evaluation_periods=1)
-        for al in (alarm_flow, alarm_check, alarm_dlq, alarm_api_5xx):
+
+        # F48: Synthetic canary running every 5m against UI + practice decoy file
+        canary_name = f"{self.stack_name.lower()}-prac"[:21]
+        practice_sha = hashlib.sha256(b"SHAGUNCHECK-PRACTICE-DECOY-V1").hexdigest()
+        canary_role = iam.Role(self, "PracticeCanaryRole", assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"))
+        trends.grant_read_write(canary_role, "canary/*")
+        canary_role.add_to_policy(iam.PolicyStatement(actions=["s3:GetBucketLocation"], resources=[trends.bucket_arn]))
+        canary_role.add_to_policy(iam.PolicyStatement(
+            actions=["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+            resources=[f"arn:aws:logs:{self.region}:{self.account}:log-group:/aws/lambda/cwsyn-{canary_name}-*:*"],
+        ))
+        canary_role.add_to_policy(iam.PolicyStatement(
+            actions=["cloudwatch:PutMetricData"], resources=["*"],
+            conditions={"StringEquals": {"cloudwatch:namespace": "CloudWatchSynthetics"}},
+        ))
+        canary_script = (
+            "const https = require('https');\n"
+            "function req(url, method = 'GET', body = null) {\n"
+            "  return new Promise((resolve, reject) => {\n"
+            "    const r = https.request(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {} }, res => {\n"
+            "      let d = ''; res.on('data', c => d += c); res.on('end', () => resolve({ code: res.statusCode, body: d }));\n"
+            "    }); r.on('error', reject); if (body) r.write(body); r.end();\n"
+            "  });\n"
+            "}\n"
+            "exports.handler = async () => {\n"
+            f"  const home = await req('{origin}/');\n"
+            "  if (home.code !== 200 || !home.body.toLowerCase().includes('<html')) throw new Error('Home failed ' + home.code);\n"
+            f"  const cfg = await req('{origin}/config.js');\n"
+            "  if (cfg.code !== 200 || !cfg.body.includes('window.API')) throw new Error('config.js failed ' + cfg.code);\n"
+            f"  const apiRes = await req('{api.url}scans/lookup', 'POST', JSON.stringify({{ sha256: '{practice_sha}', name: 'practice-wedding-invite.apk', practice: true }}));\n"
+            "  if (apiRes.code !== 200) throw new Error('Lookup failed ' + apiRes.code);\n"
+            "  const p = JSON.parse(apiRes.body);\n"
+            "  if (!p.practice || p.result?.verdict !== 'danger_signs' || !p.ref_id) throw new Error('Practice payload invalid');\n"
+            "};\n"
+        )
+        synthetics.CfnCanary(
+            self, "PracticeCanary",
+            name=canary_name,
+            artifact_s3_location=f"s3://{trends.bucket_name}/canary",
+            execution_role_arn=canary_role.role_arn,
+            runtime_version="syn-nodejs-puppeteer-11.0",
+            schedule=synthetics.CfnCanary.ScheduleProperty(expression="rate(5 minutes)"),
+            start_canary_after_creation=True,
+            provisioned_resource_cleanup="AUTOMATIC",
+            code=synthetics.CfnCanary.CodeProperty(handler="canary.handler", script=canary_script),
+        )
+        alarm_canary = cw.Alarm(
+            self, "CanaryFailed",
+            metric=cw.Metric(namespace="CloudWatchSynthetics", metric_name="Failed", dimensions_map={"CanaryName": canary_name}),
+            threshold=1, evaluation_periods=1,
+        )
+        for al in (alarm_flow, alarm_check, alarm_dlq, alarm_api_5xx, alarm_canary):
             al.add_alarm_action(cw_actions.SnsAction(alerts_topic))
 
         dashboard = cw.Dashboard(self, "Dashboard", dashboard_name=f"{self.stack_name}-ops")
@@ -510,7 +662,7 @@ class Shagun(Stack):
                 container_configuration=ac.CfnRuntime.ContainerConfigurationProperty(container_uri=agent_img.image_uri)),
             network_configuration=ac.CfnRuntime.NetworkConfigurationProperty(network_mode="PUBLIC"),
             environment_variables={
-                "MODEL_ID": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+                "MODEL_ID": agent_model_id,
                 "GATEWAY_URL": gateway.attr_gateway_url,
                 "AWS_REGION": self.region,
                 "TABLE": table.table_name,
@@ -535,6 +687,9 @@ class Shagun(Stack):
         cdk.CfnOutput(self, "ScanQueueUrl", value=scan_queue.queue_url)
         cdk.CfnOutput(self, "ScanDlqUrl", value=dlq.queue_url)
         cdk.CfnOutput(self, "ApprovalMachineArn", value=approval_machine.state_machine_arn)
+        cdk.CfnOutput(self, "ChainEventsHttp", value=chain_api.attr_dns_http)
+        cdk.CfnOutput(self, "SpreadStreamName", value=spread_stream.stream_name)
+        cdk.CfnOutput(self, "CanaryName", value=canary_name)
 
 app = cdk.App()
 cdk.Tags.of(app).add("Project", "ShagunCheck")

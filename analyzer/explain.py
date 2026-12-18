@@ -13,6 +13,7 @@ TEXT = {
 }
 EXTRA_TEXT = {
  "GUARDDUTY_THREATS_FOUND": ("AWS GuardDuty Malware Protection flagged threats in this file.", "AWS GuardDuty मालवेयर सुरक्षा ने इस फ़ाइल में खतरा पाया।"),
+ "PRACTICE_SIMULATION": ("Practice simulation file — kept strictly out of public threat counts.", "यह अभ्यास सिमुलेशन फ़ाइल है — इसे सार्वजनिक आँकड़ों से अलग रखा गया है।"),
 }
 HEAD = {
     "danger_signs": ("Danger signs found. Do not install.", "खतरे के संकेत मिले। इंस्टॉल न करें।"),

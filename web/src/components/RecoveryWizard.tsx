@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { PhoneCall, ExternalLink, Volume2, ArrowLeft, ArrowRight, WifiOff } from "lucide-react";
 import { speakText } from "../api";
-import { GoldenHourTimelineSvg } from "./Charts";
+const GoldenHourTimelineSvg = lazy(() => import("./Charts").then((m) => ({ default: m.GoldenHourTimelineSvg })));
 
 const STEPS = [
   {
@@ -58,7 +58,7 @@ export function RecoveryWizard() {
         </p>
       </div>
 
-      <div className="card" style={{ borderWidth: 2, borderColor: "var(--coral-ink)" }}>
+      <div className="card" data-testid="feature-F4" style={{ borderWidth: 2, borderColor: "var(--coral-ink)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <span className="stat-pill mono" style={{ background: "var(--coral-bg)", color: "var(--coral-ink)" }}>
             STEP {idx + 1} OF {STEPS.length} / चरण {idx + 1}
@@ -73,7 +73,7 @@ export function RecoveryWizard() {
                 style={{
                   width: 44, height: 44, borderRadius: "50%", border: "1px solid var(--line-strong)",
                   background: i === idx ? "var(--deep)" : i < idx ? "var(--ok-bg)" : "var(--raised)",
-                  color: i === idx ? "#ffffeb" : "var(--text)", fontWeight: 700, cursor: "pointer"
+                  color: i === idx ? "var(--deep-fg)" : "var(--text)", fontWeight: 700, cursor: "pointer"
                 }}
               >
                 {i + 1}
@@ -82,7 +82,7 @@ export function RecoveryWizard() {
           </div>
         </div>
 
-        <GoldenHourTimelineSvg activeStep={idx} />
+        <Suspense fallback={null}><GoldenHourTimelineSvg activeStep={idx} /></Suspense>
         <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.65rem", marginTop: 14 }}>{step.title}</h3>
         <p style={{ marginTop: 12, fontSize: "1.12rem", fontWeight: 600 }}>{step.hi}</p>
         <p style={{ marginTop: 8, color: "var(--dim)" }}>{step.en}</p>
