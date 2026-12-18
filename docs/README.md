@@ -7,6 +7,8 @@
 | [TESTING.md](../TESTING.md) | Unit tests, `cdk synth`, MalwareBazaar/F-Droid scoring script, headless UI checks, and live AWS checks |
 | [features.md](features.md) | Row-by-row status (`shipped`, `partial`, `not built`) for all 62 planned P0, P1, and P2 features |
 | [results.md](results.md) | Held-back test-set accuracy (`results.csv`), `us-east-1` Tier 1–3 checks, and 5/20/50 load timings |
+| [bench.md](bench.md) | Comparative 6-baseline ablation results over S3 features and offline suite |
+| [claims.md](claims.md) | Verifiable claims table linking every metric to local receipts and unverified boundaries |
 | [architecture.md](architecture.md) | Detailed AWS resource topology and data-flow diagram |
 | [aws-fit-audit.md](aws-fit-audit.md) | Mapping of Shagun Check protections to AWS primitives and deliberate exclusions |
 | [environment.md](environment.md) | Every environment variable read by CDK, Lambdas, evaluation, and verification scripts |

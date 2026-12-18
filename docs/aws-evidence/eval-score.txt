@@ -1,0 +1,2 @@
+﻿spyware: detected 16/18; caution 2; could not check 0
+normal: false alarms 0/17; caution 2; could not check 0
