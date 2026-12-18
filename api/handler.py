@@ -24,7 +24,7 @@ from explain import explain
 from links import collect_links
 from official_signers import load_signers
 from pdf_pack import build_complaint_pdf
-from rules import RULES_VERSION, evaluate
+from rules import RULES_VERSION, evaluate, get_runtime_rules_config
 from scam_text import evaluate_text, evaluate_url, explain_upi, redact_pii, voice_triage
 from sqs_worker import sqs_worker  # noqa: F401
 
@@ -383,6 +383,9 @@ def handler(event, _ctx):
             Item={"pk": f"OP_AUDIT#{int(time.time())}#{did}", "sk": "LOG", "kind": "draft_approval", "target": did, "decision": decision, "reviewer": reviewer, "expires": int(time.time()) + 90 * 86400}
         )
         return send(200, {"draftId": did, "status": "ready" if decision == "approve" else "rejected"})
+
+    if method == "GET" and path == "/rules/version":
+        return send(200, get_runtime_rules_config())
 
     if method == "POST" and path == "/feedback":
         try:

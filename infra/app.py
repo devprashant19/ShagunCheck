@@ -1,8 +1,9 @@
 import hashlib
+import json
 import os
 from pathlib import Path
 import aws_cdk as cdk
-from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_appsync as appsync, aws_athena as athena,
+from aws_cdk import (Duration, RemovalPolicy, Size, Stack, aws_appconfig as appconfig, aws_appsync as appsync, aws_athena as athena,
     aws_apigateway as apigw, aws_bedrock as br, aws_bedrockagentcore as ac, aws_cloudfront as cf,
     aws_cloudfront_origins as origins, aws_cloudwatch as cw, aws_cloudwatch_actions as cw_actions,
     aws_dynamodb as ddb, aws_ec2 as ec2, aws_ecr_assets as ecr_assets, aws_events as events,
@@ -440,6 +441,7 @@ class Shagun(Stack):
         fb.add_method("POST", integ)
         fb.add_method("GET", integ, authorization_type=apigw.AuthorizationType.IAM)
         fb.add_resource("{id}").add_resource("resolve").add_method("POST", integ, authorization_type=apigw.AuthorizationType.IAM)
+        api.root.add_resource("rules").add_resource("version").add_method("GET", integ)
         api.root.add_resource("trends").add_method("GET", integ)
         api.root.add_resource("voice").add_method("POST", integ)
         rescue_links = api.root.add_resource("rescue-links")
@@ -528,6 +530,47 @@ class Shagun(Stack):
         )
         for al in (alarm_flow, alarm_check, alarm_dlq, alarm_api_5xx, alarm_canary):
             al.add_alarm_action(cw_actions.SnsAction(alerts_topic))
+
+        # F44: AWS AppConfig rules deployment with CloudWatch alarm automatic rollback
+        appcfg_mon_role = iam.Role(self, "RulesMonitorRole", assumed_by=iam.ServicePrincipal("appconfig.amazonaws.com"))
+        appcfg_mon_role.add_to_policy(iam.PolicyStatement(actions=["cloudwatch:DescribeAlarms"], resources=[alarm_check.alarm_arn]))
+        rules_app = appconfig.CfnApplication(self, "RulesApp", name=f"{self.stack_name}-rules")
+        rules_env = appconfig.CfnEnvironment(
+            self, "RulesEnv",
+            application_id=rules_app.ref, name="live",
+            monitors=[appconfig.CfnEnvironment.MonitorsProperty(alarm_arn=alarm_check.alarm_arn, alarm_role_arn=appcfg_mon_role.role_arn)],
+        )
+        rules_prof = appconfig.CfnConfigurationProfile(
+            self, "RulesProfile", application_id=rules_app.ref, location_uri="hosted", name="rules-config",
+        )
+        rules_ver = appconfig.CfnHostedConfigurationVersion(
+            self, "RulesVersion",
+            application_id=rules_app.ref,
+            configuration_profile_id=rules_prof.ref,
+            content_type="application/json",
+            content=json.dumps({"rules_version": "2026.12-2", "caution_threshold": 3, "danger_threshold": 6, "rollback_on_alarm": True}),
+        )
+        rules_strat = appconfig.CfnDeploymentStrategy(
+            self, "RulesImmediateStrategy",
+            name=f"{self.stack_name}-immediate",
+            deployment_duration_in_minutes=0, growth_factor=100.0, replicate_to="NONE", final_bake_time_in_minutes=0,
+        )
+        rules_dep = appconfig.CfnDeployment(
+            self, "RulesDeployment",
+            application_id=rules_app.ref,
+            environment_id=rules_env.ref,
+            configuration_profile_id=rules_prof.ref,
+            configuration_version=rules_ver.ref,
+            deployment_strategy_id=rules_strat.ref,
+        )
+        rules_dep.add_dependency(rules_env)
+        api_fn.add_environment("APPCONFIG_APP", rules_app.ref)
+        api_fn.add_environment("APPCONFIG_ENV", rules_env.ref)
+        api_fn.add_environment("APPCONFIG_PROFILE", rules_prof.ref)
+        api_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["appconfigdata:StartConfigurationSession", "appconfigdata:GetLatestConfiguration"],
+            resources=["*"],
+        ))
 
         dashboard = cw.Dashboard(self, "Dashboard", dashboard_name=f"{self.stack_name}-ops")
         dashboard.add_widgets(
