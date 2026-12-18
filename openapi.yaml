@@ -58,6 +58,32 @@ paths:
       responses:
         "202":
           description: Scan queued
+  /scans/batch:
+    post:
+      summary: Submit up to 10 APK/ZIP items cleanly in one Step Functions Map batch without single-item failures blocking siblings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    properties:
+                      scanId: { type: string }
+                      sha256: { type: string }
+                      name: { type: string }
+                      practice: { type: boolean }
+      responses:
+        "202":
+          description: Independent per-file lookup hits, queued runs, and could_not_check isolation items
+        "400":
+          description: Empty or invalid items list
         "400":
           description: Invalid scanId input
   /scans/{id}:

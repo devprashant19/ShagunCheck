@@ -204,6 +204,21 @@ class Shagun(Stack):
             timeout=Duration.minutes(8), tracing_enabled=True,
             logs=sfn.LogOptions(destination=log, level=sfn.LogLevel.ERROR, include_execution_data=False))
 
+        # F31: Parallel Step Functions Map for multi-file batch checks (per-item Catch isolates failures)
+        batch_run = tasks.LambdaInvoke(self, "BatchStaticAnalysis", lambda_function=analyze, payload_response_only=True)
+        batch_done = tasks.LambdaInvoke(self, "BatchLinkExplain", lambda_function=finish, payload_response_only=True)
+        batch_bad = tasks.LambdaInvoke(self, "BatchCouldNotCheck", lambda_function=failed, payload_response_only=True)
+        batch_run.add_catch(batch_bad, result_path="$.error")
+        batch_done.add_catch(batch_bad, result_path="$.error")
+        batch_map = sfn.Map(self, "BatchCheckMap", max_concurrency=5, items_path="$.items")
+        batch_map.item_processor(batch_run.next(batch_done))
+        batch_machine = sfn.StateMachine(
+            self, "BatchFlow",
+            definition_body=sfn.DefinitionBody.from_chainable(batch_map),
+            timeout=Duration.minutes(10),
+            tracing_enabled=True,
+        )
+
         pause_fn = fn("PauseApproval", "analyzer", "handler.pause_approval")
         finalize_fn = fn("FinalizeApproval", "analyzer", "handler.finalize_approval")
         table.grant_read_write_data(pause_fn)
@@ -350,6 +365,7 @@ class Shagun(Stack):
             environment={
                 **env,
                 "MACHINE": machine.state_machine_arn,
+                "BATCH_MACHINE": batch_machine.state_machine_arn,
                 "APPROVAL_MACHINE": approval_machine.state_machine_arn,
                 "QUEUE_URL": scan_queue.queue_url,
                 "ALLOW_ORIGIN": origin,
@@ -369,7 +385,7 @@ class Shagun(Stack):
         uploads.grant_read_write(api_fn, "incoming/*")
         uploads.grant_read_write(api_fn, "reports/*")
         table.grant_read_write_data(api_fn)
-        machine.grant_start_execution(api_fn); scan_queue.grant_send_messages(api_fn)
+        machine.grant_start_execution(api_fn); batch_machine.grant_start_execution(api_fn); scan_queue.grant_send_messages(api_fn)
         approval_machine.grant_start_execution(api_fn)
         approval_machine.grant_task_response(api_fn)
         api_fn.add_to_role_policy(iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"]))
@@ -395,6 +411,7 @@ class Shagun(Stack):
         scans = api.root.add_resource("scans")
         scans.add_method("POST", integ)
         scans.add_resource("lookup").add_method("POST", integ)
+        scans.add_resource("batch").add_method("POST", integ)
         scan_item = scans.add_resource("{id}")
         scan_item.add_method("GET", integ)
         scan_item.add_method("DELETE", integ)
