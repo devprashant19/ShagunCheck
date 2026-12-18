@@ -44,6 +44,7 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
   });
   const [pdfLink, setPdfLink] = useState("");
   const [pdfStatus, setPdfStatus] = useState("");
+  const [batchRows, setBatchRows] = useState<Array<{ name: string; verdict: string; detail: string }>>([]);
 
   const publishScan = (res: ScanResult | null) => {
     setScan(res);
@@ -105,6 +106,69 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
       throw new Error("timeout");
     } catch {
       setErrMsg("Could not check. Do not install the file. जाँच नहीं हो पाई। फ़ाइल इंस्टॉल न करें।");
+    } finally {
+      onScanState(false);
+    }
+  };
+
+  const runBatch = async (files: File[]) => {
+    setErrMsg("");
+    setBatchRows(files.map((f) => ({ name: f.name, verdict: "checking", detail: "Computing SHA-256 / checking..." })));
+    onScanState(true);
+    try {
+      const prepared = await Promise.all(
+        files.map(async (f) => {
+          try {
+            const sha = await sha256File(f);
+            if (sha) {
+              const lk = await apiJson<ScanResult>("/scans/lookup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sha256: sha, name: f.name, practice: false })
+              });
+              if (lk.hit) return { name: f.name, verdict: lk.result.verdict, detail: "Hash lookup hit (0 upload bytes)" };
+            }
+            const up = await apiJson<{ scanId: string; upload: { url: string; fields: Record<string, string> } }>("/uploads", { method: "POST" });
+            const form = new FormData();
+            Object.entries(up.upload.fields).forEach(([k, v]) => form.append(k, v));
+            form.append("file", f);
+            const s3Res = await fetch(up.upload.url, { method: "POST", body: form });
+            if (!s3Res.ok) throw new Error("Upload failed");
+            return { scanId: up.scanId, name: f.name, sha256: sha || undefined };
+          } catch {
+            return { name: f.name, verdict: "could_not_check", detail: "Could not read or upload this item; sibling files continue." };
+          }
+        })
+      );
+      const pending = prepared.filter((p): p is { scanId: string; name: string; sha256?: string } => "scanId" in p);
+      if (pending.length) {
+        const res = await apiJson<{ items: Array<{ scanId: string; name: string; status: string; result?: { verdict: string } }> }>("/scans/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: pending })
+        });
+        const pollAll = await Promise.all(
+          res.items.map(async (it) => {
+            if (it.status === "done" && it.result) return { name: it.name, verdict: it.result.verdict, detail: "Completed in isolated batch" };
+            for (let i = 0; i < 45; i++) {
+              await new Promise((r) => setTimeout(r, 2000));
+              const st = await apiJson<ScanResult>(`/scans/${it.scanId}`);
+              if (st.status === "done") return { name: it.name, verdict: st.result.verdict, detail: "Isolated Map verdict" };
+            }
+            return { name: it.name, verdict: "could_not_check", detail: "Timed out waiting for worker" };
+          })
+        );
+        const doneMap = new Map(pollAll.map((x) => [x.name, x]));
+        setBatchRows(
+          prepared.map((p) =>
+            "verdict" in p && typeof p.verdict === "string"
+              ? { name: p.name, verdict: p.verdict, detail: p.detail }
+              : doneMap.get(p.name) || { name: p.name, verdict: "could_not_check", detail: "Missing result" }
+          )
+        );
+      } else {
+        setBatchRows(prepared.filter((p): p is { name: string; verdict: string; detail: string } => "verdict" in p));
+      }
     } finally {
       onScanState(false);
     }
@@ -202,10 +266,12 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
             onDrop={(e) => {
               e.preventDefault();
               setDrag(false);
-              const f = e.dataTransfer.files[0];
-              if (f) {
-                setSelectedFile(f);
-                void runFile(f);
+              const list = Array.from(e.dataTransfer.files || []);
+              if (list.length > 1) {
+                void runBatch(list.slice(0, 5));
+              } else if (list[0]) {
+                setSelectedFile(list[0]);
+                void runFile(list[0]);
               }
             }}
           >
@@ -221,14 +287,19 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
               id="f"
               ref={inputRef}
               type="file"
+              multiple
               accept=".apk,.zip,application/vnd.android.package-archive,application/zip"
-              aria-label="Choose downloaded .apk or .zip file to check"
+              aria-label="Choose downloaded .apk or .zip files to check"
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) {
-                  setSelectedFile(f);
-                  setFileName(f.name);
+                const list = Array.from(e.target.files || []);
+                if (list.length > 1) {
+                  setFileName(`${list.length} files queued / ${list.length} फ़ाइलें`);
+                  setErrMsg("");
+                  void runBatch(list.slice(0, 5));
+                } else if (list[0]) {
+                  setSelectedFile(list[0]);
+                  setFileName(list[0].name);
                   setErrMsg("");
                 }
               }}
@@ -273,6 +344,21 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
               ))}
             </div>
           )}
+
+          <div data-testid="feature-F31" style={{ marginTop: 10, padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,0.03)", border: "1px solid var(--line)" }}>
+            <div style={{ fontSize: "0.86rem", color: "var(--dim)" }}>
+              Batch Check (up to 5 .apk/.zip files): each file runs isolated in Step Functions Map so one corrupt file never blocks sibling checks.
+            </div>
+            {batchRows.length > 0 && (
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "0.86rem" }}>
+                {batchRows.map((row, idx) => (
+                  <li key={`${row.name}-${idx}`}>
+                    <strong>{row.name}</strong> — <code>{row.verdict}</code> ({row.detail})
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           {errMsg && (
             <div className="verdict-box verdict-danger" role="alert" data-testid="feature-F42">
