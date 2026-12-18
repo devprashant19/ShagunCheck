@@ -623,18 +623,31 @@ def handler(event, _ctx):
         return send(200, {"min_count": TREND_MIN_COUNT, "verdicts": verdicts})
 
     if method == "POST" and path == "/voice":
+        import html
+
         try:
             body = _json_body(event)
-            text = str(body["text"]).strip()[:600]
+            text = str(body.get("text", "")).strip()[:600]
             lang = "hi-IN" if body.get("lang") == "hi" else "en-IN"
+            digits = str(body.get("ssml_digits") or "").strip()
         except (ValueError, KeyError, TypeError, AttributeError):
+            return send(400, {"error": "text or ssml_digits is required"})
+        if digits and not re.fullmatch(r"[0-9]{3,15}", digits):
+            return send(400, {"error": "ssml_digits must be 3 to 15 digits"})
+        if not text and not digits:
             return send(400, {"error": "text is required"})
-        if not text:
-            return send(400, {"error": "text is required"})
+        if digits:
+            msg_prefix = html.escape(text or ("मदद के लिए इस नंबर पर कॉल करें:" if lang == "hi-IN" else "Dial helpline number:"))
+            speak_payload = f'<speak>{msg_prefix} <break time="250ms"/><say-as interpret-as="digits">{digits}</say-as></speak>'
+            text_type = "ssml"
+        else:
+            speak_payload = text
+            text_type = "text"
         audio = boto3.client("polly").synthesize_speech(
-            VoiceId="Kajal", Engine="neural", LanguageCode=lang, OutputFormat="mp3", Text=text
+            VoiceId="Kajal", Engine="neural", LanguageCode=lang, OutputFormat="mp3",
+            Text=speak_payload, TextType=text_type,
         )["AudioStream"].read()
-        return send(200, {"audio_b64": base64.b64encode(audio).decode("ascii"), "contentType": "audio/mpeg"})
+        return send(200, {"audio_b64": base64.b64encode(audio).decode("ascii"), "contentType": "audio/mpeg", "ssml": bool(digits)})
 
     if method == "POST" and path == "/rescue-links":
         try:

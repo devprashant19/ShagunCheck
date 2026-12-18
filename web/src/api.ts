@@ -100,13 +100,13 @@ export async function sha256File(file: File): Promise<string | null> {
     .join("");
 }
 
-export async function speakText(text: string, lang: "hi" | "en", onEnd?: () => void): Promise<void> {
-  if (!text) return;
+export async function speakText(text: string, lang: "hi" | "en", onEnd?: () => void, ssmlDigits?: string): Promise<void> {
+  if (!text && !ssmlDigits) return;
   try {
     const res = await apiJson<{ audio_b64: string; contentType: string }>("/voice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text.slice(0, 550), lang })
+      body: JSON.stringify({ text: text.slice(0, 550), lang, ...(ssmlDigits ? { ssml_digits: ssmlDigits } : {}) })
     });
     const audio = new Audio(`data:${res.contentType};base64,${res.audio_b64}`);
     audio.onended = () => onEnd?.();
@@ -114,7 +114,8 @@ export async function speakText(text: string, lang: "hi" | "en", onEnd?: () => v
     await audio.play();
   } catch {
     if ("speechSynthesis" in window) {
-      const u = new SpeechSynthesisUtterance(text);
+      const spoken = ssmlDigits ? `${text} ${ssmlDigits.split("").join(" ")}`.trim() : text;
+      const u = new SpeechSynthesisUtterance(spoken);
       u.lang = lang === "hi" ? "hi-IN" : "en-IN";
       u.onend = () => onEnd?.();
       window.speechSynthesis.cancel();
