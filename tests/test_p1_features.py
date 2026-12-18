@@ -336,3 +336,52 @@ def test_f41_f43_feedback_queue_iam_operator_and_audit_log(monkeypatch):
         assert res_resp["statusCode"] == 200 and json.loads(res_resp["body"])["logged"] is True
         audits = tbl.scan(FilterExpression="begins_with(pk, :p)", ExpressionAttributeValues={":p": "OP_AUDIT#"})["Items"]
         assert len(audits) == 1 and audits[0]["target"] == fid
+
+
+def test_f44_appconfig_rules_load_and_rollback_fallback(monkeypatch):
+    """F44 reads dynamic thresholds/version from AWS AppConfigData and falls back cleanly on rollback or error."""
+    import io
+    import json
+
+    rules._APPCONFIG_CACHE.clear()
+    monkeypatch.setenv("APPCONFIG_APP", "app1")
+    monkeypatch.setenv("APPCONFIG_ENV", "live")
+    monkeypatch.setenv("APPCONFIG_PROFILE", "prof1")
+
+    class FakeAppConfigData:
+        def __init__(self, payload: bytes | None, fail: bool = False):
+            self.payload = payload
+            self.fail = fail
+
+        def start_configuration_session(self, **_kw):
+            if self.fail:
+                raise RuntimeError("appconfig unavailable")
+            return {"InitialConfigurationToken": "tok-1"}
+
+        def get_latest_configuration(self, **_kw):
+            return {"Configuration": io.BytesIO(self.payload or b""), "NextPollConfigurationToken": "tok-2"}
+
+    # 1. Deployed AppConfig config updates version label
+    cfg_bytes = json.dumps({"rules_version": "2026.12-3", "caution_threshold": 3, "danger_threshold": 6}).encode()
+    monkeypatch.setattr("boto3.client", lambda svc: FakeAppConfigData(cfg_bytes) if svc == "appconfigdata" else None)
+    ev = rules.evaluate(
+        {
+            "name": "note.apk",
+            "package": "com.example",
+            "permissions": ["android.permission.INTERNET"],
+            "accessibility_service": False,
+            "notification_listener": False,
+            "has_launcher": True,
+            "embedded_apk": False,
+            "telegram_bot": False,
+            "certs": [],
+        }
+    )
+    assert ev["rules_version"] == "2026.12-3" and ev["rules_source"] == "appconfig"
+
+    # 2. On AppConfig failure / rollback error -> safely returns bundled 2026.12-2 fallback
+    rules._APPCONFIG_CACHE.clear()
+    monkeypatch.setattr("boto3.client", lambda svc: FakeAppConfigData(None, fail=True) if svc == "appconfigdata" else None)
+    rb = rules.get_runtime_rules_config(force_refresh=True)
+    assert rb["rules_version"] == rules.RULES_VERSION and rb["source"] == "bundled"
+    rules._APPCONFIG_CACHE.clear()
