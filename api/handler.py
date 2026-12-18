@@ -379,7 +379,52 @@ def handler(event, _ctx):
             taskToken=item["task_token"],
             output=json.dumps({"draftId": did, "decision": decision, "reviewer": reviewer}),
         )
+        boto3.resource("dynamodb").Table(os.environ["TABLE"]).put_item(
+            Item={"pk": f"OP_AUDIT#{int(time.time())}#{did}", "sk": "LOG", "kind": "draft_approval", "target": did, "decision": decision, "reviewer": reviewer, "expires": int(time.time()) + 90 * 86400}
+        )
         return send(200, {"draftId": did, "status": "ready" if decision == "approve" else "rejected"})
+
+    if method == "POST" and path == "/feedback":
+        try:
+            body = _json_body(event)
+            helpful = bool(body["helpful"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return send(400, {"error": "helpful boolean is required"})
+        scan_id = str(body.get("scanId", ""))[:32]
+        verdict = str(body.get("verdict", ""))[:32]
+        note = redact_pii(str(body.get("note", ""))[:300]).strip()
+        fid = uuid.uuid4().hex
+        now = int(time.time())
+        boto3.resource("dynamodb").Table(os.environ["TABLE"]).put_item(
+            Item={"pk": f"FEEDBACK#{fid}", "sk": "META", "feedbackId": fid, "scanId": scan_id, "verdict": verdict, "helpful": helpful, "note": note, "status": "queued", "created": now, "expires": now + 30 * 86400}
+        )
+        return send(201, {"feedbackId": fid, "status": "queued", "verdict_changed": False})
+
+    if method == "GET" and path == "/feedback":
+        if not _is_operator(event):
+            return send(403, {"error": "operator authorization required"})
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        resp = tbl.scan(FilterExpression="begins_with(pk, :p)", ExpressionAttributeValues={":p": "FEEDBACK#"}, Limit=50)
+        items = sorted(resp.get("Items", []), key=lambda x: int(x.get("created", 0)), reverse=True)
+        return send(200, {"feedback": items[:25]})
+
+    if method == "POST" and path == "/feedback/{id}/resolve":
+        if not _is_operator(event):
+            return send(403, {"error": "operator authorization required"})
+        fid = str((event.get("pathParameters") or {}).get("id", "")).strip()
+        if not ID.fullmatch(fid):
+            return send(400, {"error": "bad feedbackId"})
+        try:
+            body = _json_body(event)
+            reviewer = str(body.get("reviewer", "operator"))[:80]
+            action = str(body.get("action", "reviewed"))[:40]
+        except (ValueError, TypeError, AttributeError):
+            reviewer, action = "operator", "reviewed"
+        tbl = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        now = int(time.time())
+        tbl.update_item(Key={"pk": f"FEEDBACK#{fid}", "sk": "META"}, UpdateExpression="SET #s = :s, reviewed_by = :r, reviewed_at = :t", ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues={":s": action, ":r": reviewer, ":t": now})
+        tbl.put_item(Item={"pk": f"OP_AUDIT#{now}#{fid}", "sk": "LOG", "kind": "feedback_resolve", "target": fid, "decision": action, "reviewer": reviewer, "expires": now + 90 * 86400})
+        return send(200, {"feedbackId": fid, "status": action, "logged": True})
 
     if method == "POST" and path == "/checks/text":
         try:

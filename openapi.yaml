@@ -268,22 +268,43 @@ paths:
         "200": { description: Privacy-preserving counts }
   /voice:
     post:
-      summary: Synthesize Hindi or Indian English voice audio via Amazon Polly Kajal neural
+      summary: Synthesize Hindi or Indian English voice audio via Amazon Polly Kajal neural (supports SSML digits)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [text]
               properties:
                 text: { type: string, minLength: 1, maxLength: 600 }
                 lang: { type: string, enum: [hi, en] }
+                ssml_digits: { type: string, pattern: "^[0-9]{3,15}$" }
       responses:
         "200":
           description: Base64 MP3 audio
         "400":
           description: Empty or invalid text
+  /feedback:
+    post:
+      summary: Submit user feedback on a scan verdict (PII-redacted; never alters deterministic verdicts)
+      responses:
+        "201": { description: Feedback queued }
+    get:
+      summary: List queued user feedback (IAM operator authorization required)
+      responses:
+        "200": { description: Queued feedback items }
+        "403": { description: Operator authorization required }
+  /feedback/{id}/resolve:
+    post:
+      summary: Mark a feedback item reviewed and append an operator audit entry (IAM operator required)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Feedback resolved and logged }
+        "403": { description: Operator authorization required }
   /rescue-links:
     post:
       summary: Create single-use expiring rescue link for sender guidance (T3)
