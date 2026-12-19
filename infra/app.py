@@ -407,7 +407,18 @@ class Shagun(Stack):
                 allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
                 allow_headers=["Content-Type"],
             ))
-        integ = apigw.LambdaIntegration(api_fn)
+        apigw_invoke_role = iam.Role(
+            self, "ApiGwInvokeRole",
+            assumed_by=iam.ServicePrincipal("apigateway.amazonaws.com"),
+        )
+        api_fn.grant_invoke(apigw_invoke_role)
+        # Use an IAM invoke role with direct AWS_PROXY Integration so CDK emits zero per-route Lambda::Permission entries (avoids the 20 KB Lambda policy cap)
+        integ = apigw.Integration(
+            type=apigw.IntegrationType.AWS_PROXY,
+            integration_http_method="POST",
+            uri=f"arn:{self.partition}:apigateway:{self.region}:lambda:path/2015-03-31/functions/{api_fn.function_arn}/invocations",
+            options=apigw.IntegrationOptions(credentials_role=apigw_invoke_role),
+        )
         api.root.add_resource("uploads").add_method("POST", integ)
         scans = api.root.add_resource("scans")
         scans.add_method("POST", integ)
