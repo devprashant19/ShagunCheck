@@ -464,6 +464,25 @@ class Shagun(Stack):
         alerts_topic = sns.Topic(self, "AlertsTopic", display_name=f"{self.stack_name} Operational Alerts")
         alert_email = self.node.try_get_context("alert_email") or "dev.prashant1901@gmail.com"
         alerts_topic.add_subscription(subs.EmailSubscription(alert_email))
+
+        # F50: Daily retention auditor verifying zero uploaded APKs older than 24h
+        retention_fn = fn(
+            "RetentionAuditor",
+            "analyzer",
+            "retention.handler",
+            {"UPLOADS_BUCKET": uploads.bucket_name, "TRENDS_BUCKET": trends.bucket_name, "ALERTS_TOPIC": alerts_topic.topic_arn},
+        )
+        uploads.grant_read_write(retention_fn, "incoming/*")
+        uploads.grant_read_write(retention_fn, "reports/*")
+        trends.grant_write(retention_fn, "retention-audit/*")
+        alerts_topic.grant_publish(retention_fn)
+        events.Rule(
+            self,
+            "DailyRetentionAuditRule",
+            schedule=events.Schedule.rate(Duration.days(1)),
+            targets=[event_targets.LambdaFunction(retention_fn)],
+        )
+
         events.Rule(
             self,
             "NewCampaignAlertRule",
