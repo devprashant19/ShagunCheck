@@ -6,27 +6,27 @@ This benchmark measures why Shagun Check's deterministic rule set (`rules_versio
 
 Source: 35 held-out test rows from [sample_split.csv](../eval/manifest/sample_split.csv) and [normal_split.csv](../eval/manifest/normal_split.csv), clustered by signing certificate (`regroup.csv`) so zero non-test certificates cross between `develop` and `test`. Raw baseline metrics below were computed in memory from S3 `eval/features/<sha256>.json` (`s3://shagun-dev-samples08d4f3b6-cs1z1jfgs9c3`, `us-east-1`).
 
-| Strategy | Spyware Detected (`18`) | Caution (`Spyware`) | Normal False Alarms (`17`) | Caution (`Normal`) | Precision | Recall | F1 | Specificity |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Lure filename regex only | 2 | 0 | 1 | 0 | 0.6667 | 0.1111 | 0.1905 | 0.9412 |
-| SMS permission only | 14 | 0 | 1 | 0 | 0.9333 | 0.7778 | 0.8485 | 0.9412 |
-| Permission count (`>= 12`) | 16 | 0 | 6 | 7 | 0.7273 | 0.8889 | 0.8000 | 0.6471 |
-| Shagun minus `ACCESSIBILITY_SERVICE` | 17 | 1 | 0 | 1 | 1.0000 | 0.9444 | 0.9714 | 1.0000 |
-| Shagun minus official-signer verification (`results.csv` frozen baseline) | 16 | 2 | 0 | 2 | 1.0000 | 0.8889 | 0.9412 | 1.0000 |
-| Shagun Check `2026.12-2` (with official-signer verification) | 18 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| Strategy | Spyware Detected (`18`) | Recall 95% CI | Normal False Alarms (`17`) | False Alarm 95% CI | Precision | F1 | 10-Seed F1 Mean |
+| --- | ---: | --- | ---: | --- | ---: | ---: | ---: |
+| Lure filename regex only | 2 | `[0.0310, 0.3280]` | 1 | `[0.0105, 0.2698]` | 0.6667 | 0.1905 | 0.1109 |
+| SMS permission only | 14 | `[0.5478, 0.9100]` | 1 | `[0.0105, 0.2698]` | 0.9333 | 0.8485 | 0.8829 |
+| Permission count (`>= 12`) | 16 | `[0.6720, 0.9690]` | 6 | `[0.1731, 0.5870]` | 0.7273 | 0.8000 | 0.8300 |
+| Shagun minus `ACCESSIBILITY_SERVICE` | 17 | `[0.7424, 0.9901]` | 0 | `[0.0000, 0.1843]` | 1.0000 | 0.9714 | 0.9583 |
+| Shagun minus official-signer verification (`results.csv` frozen baseline) | 16 | `[0.6720, 0.9690]` | 0 | `[0.0000, 0.1843]` | 1.0000 | 0.9412 | 0.9641 |
+| Shagun Check `2026.12-2` (with official-signer verification) | 18 | `[0.8241, 1.0000]` | 0 | `[0.0000, 0.1843]` | 1.0000 | 1.0000 | 1.0000 |
 
 ## Full Corpus (`104` Spyware + `36` Normal APKs)
 
 Across all 140 manifest rows (`138` unpacked cleanly in the isolated VPC; `2` corrupt `develop` spyware archives returned `could_not_check`):
 
-| Strategy | Spyware Detected (`104`) | Normal False Alarms (`36`) | Could Not Check | Precision | Recall | F1 | Specificity |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Lure filename regex only | 3 | 1 | 2 | 0.7500 | 0.0288 | 0.0555 | 0.9722 |
-| SMS permission only | 88 | 3 | 2 | 0.9670 | 0.8462 | 0.9026 | 0.9167 |
-| Permission count (`>= 12`) | 97 | 19 | 2 | 0.8362 | 0.9327 | 0.8818 | 0.4722 |
-| Shagun minus `ACCESSIBILITY_SERVICE` | 89 | 1 | 2 | 0.9889 | 0.8558 | 0.9175 | 0.9722 |
-| Shagun minus official-signer verification | 99 | 1 | 2 | 0.9900 | 0.9519 | 0.9706 | 0.9722 |
-| Shagun Check `2026.12-2` (shipped) | 101 | 1 | 2 | 0.9902 | 0.9712 | 0.9806 | 0.9722 |
+| Strategy | Spyware Detected (`104`) | Recall 95% CI | Normal False Alarms (`36`) | Could Not Check | Precision | F1 | 10-Seed F1 Mean |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Lure filename regex only | 3 | `[0.0099, 0.0814]` | 1 | 2 | 0.7500 | 0.0555 | 0.0479 |
+| SMS permission only | 88 | `[0.7646, 0.9030]` | 3 | 2 | 0.9670 | 0.9026 | 0.8967 |
+| Permission count (`>= 12`) | 97 | `[0.8675, 0.9670]` | 19 | 2 | 0.8362 | 0.8818 | 0.8851 |
+| Shagun minus `ACCESSIBILITY_SERVICE` | 89 | `[0.7756, 0.9106]` | 1 | 2 | 0.9889 | 0.9175 | 0.9128 |
+| Shagun minus official-signer verification | 99 | `[0.8924, 0.9793]` | 1 | 2 | 0.9900 | 0.9706 | 0.9700 |
+| Shagun Check `2026.12-2` (shipped) | 101 | `[0.9186, 0.9901]` | 1 | 2 | 0.9902 | 0.9806 | 0.9806 |
 
 ## Reproducible Verification & Stated Limits
 

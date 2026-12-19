@@ -8,84 +8,144 @@
       "description": "Lure filename regex only",
       "spyware_total": 18,
       "detected_danger": 2,
+      "recall_ci95": [
+        0.031,
+        0.328
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0105,
+        0.2698
+      ],
       "normal_caution": 0,
       "precision": 0.6667,
       "recall": 0.1111,
       "f1": 0.1905,
+      "bootstrap_10seed_f1_min": 0.0,
+      "bootstrap_10seed_f1_mean": 0.1109,
       "specificity": 0.9412
     },
     "sms_only": {
       "description": "SMS permission presence only",
       "spyware_total": 18,
       "detected_danger": 14,
+      "recall_ci95": [
+        0.5478,
+        0.91
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0105,
+        0.2698
+      ],
       "normal_caution": 0,
       "precision": 0.9333,
       "recall": 0.7778,
       "f1": 0.8485,
+      "bootstrap_10seed_f1_min": 0.7586,
+      "bootstrap_10seed_f1_mean": 0.8829,
       "specificity": 0.9412
     },
     "naive_permission_count": {
       "description": "Permission count threshold (>=12 danger, >=7 caution)",
       "spyware_total": 18,
       "detected_danger": 16,
+      "recall_ci95": [
+        0.672,
+        0.969
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 6,
+      "false_alarm_ci95": [
+        0.1731,
+        0.587
+      ],
       "normal_caution": 7,
       "precision": 0.7273,
       "recall": 0.8889,
       "f1": 0.8,
+      "bootstrap_10seed_f1_min": 0.7,
+      "bootstrap_10seed_f1_mean": 0.83,
       "specificity": 0.6471
     },
     "without_accessibility_rule": {
       "description": "Shagun rules without ACCESSIBILITY_SERVICE",
       "spyware_total": 18,
       "detected_danger": 17,
+      "recall_ci95": [
+        0.7424,
+        0.9901
+      ],
       "spyware_caution": 1,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 0,
+      "false_alarm_ci95": [
+        0.0,
+        0.1843
+      ],
       "normal_caution": 1,
       "precision": 1.0,
       "recall": 0.9444,
       "f1": 0.9714,
+      "bootstrap_10seed_f1_min": 0.875,
+      "bootstrap_10seed_f1_mean": 0.9583,
       "specificity": 1.0
     },
     "without_signer_check": {
       "description": "Shagun rules without official-signer verification",
       "spyware_total": 18,
       "detected_danger": 16,
+      "recall_ci95": [
+        0.672,
+        0.969
+      ],
       "spyware_caution": 2,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 0,
+      "false_alarm_ci95": [
+        0.0,
+        0.1843
+      ],
       "normal_caution": 2,
       "precision": 1.0,
       "recall": 0.8889,
       "f1": 0.9412,
+      "bootstrap_10seed_f1_min": 0.875,
+      "bootstrap_10seed_f1_mean": 0.9641,
       "specificity": 1.0
     },
     "shagun_2026_12_2": {
       "description": "Shagun Check 2026.12-2 (shipped)",
       "spyware_total": 18,
       "detected_danger": 18,
+      "recall_ci95": [
+        0.8241,
+        1.0
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 0,
       "normal_total": 17,
       "false_alarms_danger": 0,
+      "false_alarm_ci95": [
+        0.0,
+        0.1843
+      ],
       "normal_caution": 2,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
+      "bootstrap_10seed_f1_min": 1.0,
+      "bootstrap_10seed_f1_mean": 1.0,
       "specificity": 1.0
     }
   },
@@ -94,84 +154,144 @@
       "description": "Lure filename regex only",
       "spyware_total": 104,
       "detected_danger": 3,
+      "recall_ci95": [
+        0.0099,
+        0.0814
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0049,
+        0.1417
+      ],
       "normal_caution": 0,
       "precision": 0.75,
       "recall": 0.0288,
       "f1": 0.0555,
+      "bootstrap_10seed_f1_min": 0.0,
+      "bootstrap_10seed_f1_mean": 0.0479,
       "specificity": 0.9722
     },
     "sms_only": {
       "description": "SMS permission presence only",
       "spyware_total": 104,
       "detected_danger": 88,
+      "recall_ci95": [
+        0.7646,
+        0.903
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 3,
+      "false_alarm_ci95": [
+        0.0287,
+        0.2183
+      ],
       "normal_caution": 0,
       "precision": 0.967,
       "recall": 0.8462,
       "f1": 0.9026,
+      "bootstrap_10seed_f1_min": 0.8586,
+      "bootstrap_10seed_f1_mean": 0.8967,
       "specificity": 0.9167
     },
     "naive_permission_count": {
       "description": "Permission count threshold (>=12 danger, >=7 caution)",
       "spyware_total": 104,
       "detected_danger": 97,
+      "recall_ci95": [
+        0.8675,
+        0.967
+      ],
       "spyware_caution": 1,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 19,
+      "false_alarm_ci95": [
+        0.3701,
+        0.6801
+      ],
       "normal_caution": 10,
       "precision": 0.8362,
       "recall": 0.9327,
       "f1": 0.8818,
+      "bootstrap_10seed_f1_min": 0.8533,
+      "bootstrap_10seed_f1_mean": 0.8851,
       "specificity": 0.4722
     },
     "without_accessibility_rule": {
       "description": "Shagun rules without ACCESSIBILITY_SERVICE",
       "spyware_total": 104,
       "detected_danger": 89,
+      "recall_ci95": [
+        0.7756,
+        0.9106
+      ],
       "spyware_caution": 12,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0049,
+        0.1417
+      ],
       "normal_caution": 2,
       "precision": 0.9889,
       "recall": 0.8558,
       "f1": 0.9175,
+      "bootstrap_10seed_f1_min": 0.8842,
+      "bootstrap_10seed_f1_mean": 0.9128,
       "specificity": 0.9722
     },
     "without_signer_check": {
       "description": "Shagun rules without official-signer verification",
       "spyware_total": 104,
       "detected_danger": 99,
+      "recall_ci95": [
+        0.8924,
+        0.9793
+      ],
       "spyware_caution": 2,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0049,
+        0.1417
+      ],
       "normal_caution": 3,
       "precision": 0.99,
       "recall": 0.9519,
       "f1": 0.9706,
+      "bootstrap_10seed_f1_min": 0.9552,
+      "bootstrap_10seed_f1_mean": 0.97,
       "specificity": 0.9722
     },
     "shagun_2026_12_2": {
       "description": "Shagun Check 2026.12-2 (shipped)",
       "spyware_total": 104,
       "detected_danger": 101,
+      "recall_ci95": [
+        0.9186,
+        0.9901
+      ],
       "spyware_caution": 0,
       "spyware_could_not_check": 2,
       "normal_total": 36,
       "false_alarms_danger": 1,
+      "false_alarm_ci95": [
+        0.0049,
+        0.1417
+      ],
       "normal_caution": 3,
       "precision": 0.9902,
       "recall": 0.9712,
       "f1": 0.9806,
+      "bootstrap_10seed_f1_min": 0.9709,
+      "bootstrap_10seed_f1_mean": 0.9806,
       "specificity": 0.9722
     }
   }
