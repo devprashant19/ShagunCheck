@@ -110,9 +110,13 @@ def test_v3_rules_zip_tamper_sms_worm_lure_dropper_and_ui_cap(tmp_path):
         "certs": [],
         "hosts": [],
     }
-    # 1. SMS worm (SEND_SMS + READ_CONTACTS) -> caution (3), plus NO_LAUNCHER_ICON -> caution/danger
+    # 1. SMS worm without READ_SMS (SEND_SMS + READ_CONTACTS) -> SMS_WORM_CAPABILITY (3)
     worm = rules.evaluate({**base, "name": "Govt-Laptops.apk", "permissions": ["android.permission.SEND_SMS", "android.permission.READ_CONTACTS"]})
-    assert "SMS_WORM_CAPABILITY" in worm["rules"] and worm["score"] >= 3
+    assert "SMS_WORM_CAPABILITY" in worm["rules"] and worm["score"] == 3
+
+    # 1b. Normal SMS client (READ_SMS + SEND_SMS + READ_CONTACTS) -> not double-counted into danger_signs
+    sms_app = rules.evaluate({**base, "name": "SMS Messenger.apk", "permissions": ["android.permission.READ_SMS", "android.permission.SEND_SMS", "android.permission.READ_CONTACTS"]})
+    assert sms_app["verdict"] == "caution" and sms_app["score"] == 3
 
     # 2. Lure name + REQUEST_INSTALL_PACKAGES -> danger_signs (5 + 1 = 6)
     lure_drop = rules.evaluate({**base, "name": "SBI Bank.apk", "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]})

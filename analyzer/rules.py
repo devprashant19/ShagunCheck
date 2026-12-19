@@ -5,7 +5,7 @@ import re
 import time
 from official_signers import check_official_signer, detect_lookalike_package
 
-RULES_VERSION = "2026.12-3"
+RULES_VERSION = "2026.12-4"
 _APPCONFIG_CACHE: dict[str, tuple[float, dict]] = {}
 LURE = re.compile(r"(wedding|invit|shaadi|shadi|vivah|marriage|challan|parivah|parivh|rto|kisan|kyc|reward|courier|bill|sbl|sbi)", re.I)
 SMS = {"android.permission.READ_SMS", "android.permission.RECEIVE_SMS"}
@@ -25,7 +25,7 @@ RULES = [  # id, points, test
     ("CAN_INSTALL_APPS", 1, lambda f: INSTALL in f["permissions"]),
     ("SCREEN_OVERLAY", 2, lambda f: OVERLAY in f["permissions"]),
     ("STAGED_DROPPER", 3, lambda f: f["embedded_apk"] and INSTALL in f["permissions"]),
-    ("SMS_WORM_CAPABILITY", 3, lambda f: "android.permission.SEND_SMS" in f["permissions"] and ("android.permission.READ_CONTACTS" in f["permissions"] or "android.permission.READ_PHONE_STATE" in f["permissions"])),
+    ("SMS_WORM_CAPABILITY", 3, lambda f: "android.permission.SEND_SMS" in f["permissions"] and ("android.permission.READ_CONTACTS" in f["permissions"] or "android.permission.READ_PHONE_STATE" in f["permissions"]) and not (SMS & set(f["permissions"]))),
     ("LURE_NAME_WITH_INSTALLER", 5, lambda f: bool(LURE.search(f.get("name", ""))) and INSTALL in f["permissions"]),
     ("FAKE_OFFICIAL_SIGNER", 6, lambda f: f.get("_official_signer_verified") is False),
     ("LOOKALIKE_PACKAGE", 6, lambda f: bool(f.get("_lookalike_target"))),

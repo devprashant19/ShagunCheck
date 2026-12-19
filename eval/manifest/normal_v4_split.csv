@@ -1,0 +1,56 @@
+sha256,file_name,package,category,set,url
+468ec64e06ffc94c28f86eae4dc0ea18422d320c7a3dfd50c24b10f082548d88,deltazero.amarok.foss_118.apk,deltazero.amarok.foss,App Manager,test_v4,https://f-droid.org/repo/deltazero.amarok.foss_118.apk
+a97cc4947ef28e54cffe31fb2682a78b8c03df4d7f5c7695ccfed6f79514662a,io.github.hufrea.keysh_11.apk,io.github.hufrea.keysh,System,test_v4,https://f-droid.org/repo/io.github.hufrea.keysh_11.apk
+87ea4bda74115afe7117079e3f6bd38cf303a69050d38bab6ec6246bbfd392dd,io.keepalive.lite.android_151.apk,io.keepalive.lite.android,Emergency Action,test_v4,https://f-droid.org/repo/io.keepalive.lite.android_151.apk
+f6a73ad5c1027de4ed1ca29520c2a27e07800124a17651a7240e927e76add47d,io.pcontacts.app_31.apk,io.pcontacts.app,Contact,test_v4,https://f-droid.org/repo/io.pcontacts.app_31.apk
+3dd107149293e8fba420c66b293d7b628f200dde8e6c7039675fc2cfa71465bc,org.disroot.disrootapp_38.apk,org.disroot.disrootapp,Internet,test_v4,https://f-droid.org/repo/org.disroot.disrootapp_38.apk
+eb7ce78f798450abace61331ec6d8ad43e0d4156fef39ba6c0e4d7956e9a8803,org.woheller69.TimeLapseCam_21.apk,org.woheller69.TimeLapseCam,Camera,test_v4,https://f-droid.org/repo/org.woheller69.TimeLapseCam_21.apk
+5d1bc338a1693e6da41cbfcab0a88f1d0f8c6ae2e1f0344db3bc619d8d4d52ce,tranquvis.simplesmsremote_140.apk,tranquvis.simplesmsremote,Phone & SMS,test_v4,https://f-droid.org/repo/tranquvis.simplesmsremote_140.apk
+2b6ce6924ada3f1dc83c62bc299b610cafd037e492f1dc291e5cb2c32f298699,app.smallthingz.reverb_10.apk,app.smallthingz.reverb,Recorder,test_v4,https://f-droid.org/repo/app.smallthingz.reverb_10.apk
+5268e278ee36468b8ab627e84a4f3e84df0230cff5832212e9d18e9b0f8437e3,com.borodutch.meshplus_33.apk,com.borodutch.meshplus,Connectivity,test_v4,https://f-droid.org/repo/com.borodutch.meshplus_33.apk
+9beb1a787d0cb0256ca794d14177d5dcad1339d87776124be8d1b6acc2eb7a1a,com.nfcalarmclock_656.apk,com.nfcalarmclock,Alarm Clock,test_v4,https://f-droid.org/repo/com.nfcalarmclock_656.apk
+23a84597b437f18af9f0d5f2f70f5479ccc9a677fd79e9a16f3b1bcc1012e587,com.pierspad.betterlauncher_158.apk,com.pierspad.betterlauncher,Launcher,test_v4,https://f-droid.org/repo/com.pierspad.betterlauncher_158.apk
+fc3fe8f2323e78ca6ed9708a7a2067fa8fc21fe3ad90c8c14adeba27fea16a28,com.slate.launcher_7.apk,com.slate.launcher,Launcher,test_v4,https://f-droid.org/repo/com.slate.launcher_7.apk
+030e9dfb5048f01a9507f05797ea815d5af173badf710b533194e35bf1babb7c,com.smartfind.app_15.apk,com.smartfind.app,Phone & SMS,test_v4,https://f-droid.org/repo/com.smartfind.app_15.apk
+3f3c56ca565c0bcc8faea6c0ad18db3d0de96effc2e6bda550d4b60b106cf478,com.tempestian.mewori_29.apk,com.tempestian.mewori,Calendar & Agenda,test_v4,https://f-droid.org/repo/com.tempestian.mewori_29.apk
+106603227634fb49bea0c2d50a5d9166d392107785caab4949f9f06779bb572a,de.adminforge.app.fdroid_2026120502.apk,de.adminforge.app.fdroid,Internet,test_v4,https://f-droid.org/repo/de.adminforge.app.fdroid_2026120502.apk
+b80d456f7d70a6741eb920b42d6ef2b6fdced246969309299f473511707f71e3,fr.sudotiz.duper_2001002.apk,fr.sudotiz.duper,Location Tracker & Sharer,test_v4,https://f-droid.org/repo/fr.sudotiz.duper_2001002.apk
+a8d9a5be908fae4850f5cb4be2abf8d6a26709fa8a02cd6d6c681af0c40889d8,io.github.digitalvalut.logos_73.apk,io.github.digitalvalut.logos,Messaging,test_v4,https://f-droid.org/repo/io.github.digitalvalut.logos_73.apk
+24fea348823bc1ad8dcda27772c0f256716e5c4fa6c29f8a28602af13667c12e,io.github.kennethchoinfosec.haven_9.apk,io.github.kennethchoinfosec.haven,App Manager,test_v4,https://f-droid.org/repo/io.github.kennethchoinfosec.haven_9.apk
+100d75129b3fc6d0d5b220d0a4dc75351084be44294152b1bd411e5847e32f30,io.timelimit.android.open_217.apk,io.timelimit.android.open,System,test_v4,https://f-droid.org/repo/io.timelimit.android.open_217.apk
+0a7fb3fc3ecc06f7b1bdbff57e4ccc232b77eac2db998cad37e70a37cd0d9dba,ru.seva.finder_15.apk,ru.seva.finder,Location Tracker & Sharer,test_v4,https://f-droid.org/repo/ru.seva.finder_15.apk
+1686abc0a8c51d08a2c475000e05ba8a304413f26897449931395683054b2793,app.passwordstore.agrahn_20102.apk,app.passwordstore.agrahn,Password & 2FA,test_v4,https://f-droid.org/repo/app.passwordstore.agrahn_20102.apk
+775c09d5355e59ca2858d5534f7ba138fb48dc7905fa513b86bdd9ebb40fdc73,com.beatbridge_8804.apk,com.beatbridge,Multimedia,test_v4,https://f-droid.org/repo/com.beatbridge_8804.apk
+ce7b213ac66a83cef039771e9134be745e3a493dc1d4a71213385753c9ab8280,com.beemasfincon.cyclicalarms_2026120802.apk,com.beemasfincon.cyclicalarms,Alarm Clock,test_v4,https://f-droid.org/repo/com.beemasfincon.cyclicalarms_2026120802.apk
+69abacbf927d5705f3debd7019907a0d349bcddbd56d2963a524afd56704675d,com.carrierpony.app_53.apk,com.carrierpony.app,Messaging,test_v4,https://f-droid.org/repo/com.carrierpony.app_53.apk
+0568ab4a2cd54cb01ef1e983368298795fc2f44422fd9bb4ee9b0e8227176751,com.imi.smartedge.sidebar.panel_17.apk,com.imi.smartedge.sidebar.panel,System,test_v4,https://f-droid.org/repo/com.imi.smartedge.sidebar.panel_17.apk
+b36008af1d0a0328871c5e6d55d635ee3cc9ca3fed7e7ea4920f32439777f2e5,com.kitsumed.shizucallrecorder_20.apk,com.kitsumed.shizucallrecorder,Recorder,test_v4,https://f-droid.org/repo/com.kitsumed.shizucallrecorder_20.apk
+16fa98a31d69b54257bbe8bcbd2e4f604cff2e1caa4eba136837b50170837444,com.securescreen.app_12.apk,com.securescreen.app,Security,test_v4,https://f-droid.org/repo/com.securescreen.app_12.apk
+09a146dcefb380026c1286acdc2b9753ecfd85b1d9834127293e8a1b28652fd2,com.thirumalai.calllimiter_11.apk,com.thirumalai.calllimiter,Phone & SMS,test_v4,https://f-droid.org/repo/com.thirumalai.calllimiter_11.apk
+5560f0a9f2cc70cd2d100d4a7f6aac4125159c1643e1aa5226581fddcd77c594,com.vayunmathur.contacts_20261028.apk,com.vayunmathur.contacts,Phone & SMS,test_v4,https://f-droid.org/repo/com.vayunmathur.contacts_20261028.apk
+1969484ed27584bf953e2b38353819f4727978d550f24f13639b26fef179d82b,de.schildbach.wallet_110300_58dcd8a.apk,de.schildbach.wallet,Wallet,test_v4,https://f-droid.org/repo/de.schildbach.wallet_110300_58dcd8a.apk
+bb049b4dd1c5d6554e631fa7dac48b79272d5855614f8ceecf420b2574dfcbd8,de.schildbach.wallet_test_110400_58dcd8a.apk,de.schildbach.wallet_test,Wallet,test_v4,https://f-droid.org/repo/de.schildbach.wallet_test_110400_58dcd8a.apk
+218a5fd59815c63dd74cff65e1ada17ac6f92a0aa7fb5c273813bb0f2421cd0f,hashengineering.groestlcoin.wallet_102002.apk,hashengineering.groestlcoin.wallet,Wallet,test_v4,https://f-droid.org/repo/hashengineering.groestlcoin.wallet_102002.apk
+bbeda401f4f9a07b641a05dd87a59d55bcaea161b161c12dd24a92fee132c905,hashengineering.groestlcoin.wallet_test_102002.apk,hashengineering.groestlcoin.wallet_test,Wallet,test_v4,https://f-droid.org/repo/hashengineering.groestlcoin.wallet_test_102002.apk
+d35387cdbc965a9617233a671589f32d33fce07980872ce52db3428d3956b307,io.github.sloppytopp.n0rma_9.apk,io.github.sloppytopp.n0rma,Connectivity,test_v4,https://f-droid.org/repo/io.github.sloppytopp.n0rma_9.apk
+db6f4e5d797c95f6cf111f22c4ae17f07aa65cc2eececc7a7ad18f8cc473343e,org.disrupted.rumble_16.apk,org.disrupted.rumble,Connectivity,test_v4,https://f-droid.org/repo/org.disrupted.rumble_16.apk
+1c59c481fd0f2891dc6020dc3ca9ce8cab1837a0c8f6b2cd299835a17dd80889,com.andebugulin.nfcguard_27.apk,com.andebugulin.nfcguard,Digital Wellbeing,test_v4,https://f-droid.org/repo/com.andebugulin.nfcguard_27.apk
+64fa4d55c4776e62bd05ab3bea23cc76f1073c6ecc34dd7dd9b2d55afc4dcac9,com.arslan.shizuwall_56.apk,com.arslan.shizuwall,Firewall,test_v4,https://f-droid.org/repo/com.arslan.shizuwall_56.apk
+8220a2a431f679ff857d3ce7aa38756826485ec7da716d1dde0065dcf8d0058c,com.ausha.receiver_4.apk,com.ausha.receiver,Connectivity,test_v4,https://f-droid.org/repo/com.ausha.receiver_4.apk
+fd1a42e88e122072ce056df46e8d1837aa6d573482467e33848332811539af1f,com.fediphoto.lineage_80.apk,com.fediphoto.lineage,Internet,test_v4,https://f-droid.org/repo/com.fediphoto.lineage_80.apk
+0b5d1ac5049ea611e98bf2b79bf61a0e8a4eae726fa2e656b98749326488cdcf,com.limecore.workouttracker_38.apk,com.limecore.workouttracker,Sports & Health,test_v4,https://f-droid.org/repo/com.limecore.workouttracker_38.apk
+7de628399c7ec0d650e727dce4819c18c9d740e38603237ce65e6bddfdd1dc5f,com.minar.birday_39.apk,com.minar.birday,Calendar & Agenda,test_v4,https://f-droid.org/repo/com.minar.birday_39.apk
+6bdee507d2f58a3a114d5c39ce0319094ebd8e19eca945be50d3545cfc5ea170,com.miss.ga_36.apk,com.miss.ga,Phone & SMS,test_v4,https://f-droid.org/repo/com.miss.ga_36.apk
+e2bcaf8af5764d143a0e297fd05dc6a33c13560199fde391908fc5b61fdb3e4a,de.markusfisch.android.binaryeye_185.apk,de.markusfisch.android.binaryeye,Multimedia,test_v4,https://f-droid.org/repo/de.markusfisch.android.binaryeye_185.apk
+38f7c88ffb80031efcc7f6a0035ec0ff749298a027d4fb6b4694af1ec27d2ab9,de.wivewa.dialer_16.apk,de.wivewa.dialer,Phone & SMS,test_v4,https://f-droid.org/repo/de.wivewa.dialer_16.apk
+fac07f716e2bfefc836ea8a597d69297b539066fe34e15b69afaa17d42908525,dev.tagmacro_3.apk,dev.tagmacro,Connectivity,test_v4,https://f-droid.org/repo/dev.tagmacro_3.apk
+d6d67b22f066d40f8771d8d7c0e0efe9315b37224d5b7e724f4c0e9b0eecca07,net.typeblog.shelter_445.apk,net.typeblog.shelter,App Manager,test_v4,https://f-droid.org/repo/net.typeblog.shelter_445.apk
+f8684c1efbef406610fccdef85143a6fa1373ec0dac9a8c5e4a7dccec23bce17,org.birthdayadapter_40000.apk,org.birthdayadapter,Calendar & Agenda,test_v4,https://f-droid.org/repo/org.birthdayadapter_40000.apk
+85e3837d1002bc530320165f6ee5f3de9e5a0da0eb4b202cb5015e69d2102702,org.havenapp.neruppu_9.apk,org.havenapp.neruppu,Security,test_v4,https://f-droid.org/repo/org.havenapp.neruppu_9.apk
+443d1ac7cd0a8982ab29f07253406d04a1131be7919b258608c3f98389aef2bc,pc.javier.seguime_53.apk,pc.javier.seguime,Location Tracker & Sharer,test_v4,https://f-droid.org/repo/pc.javier.seguime_53.apk
+b21f2341594c01fc935e938e8d7f1e00d91e8897deef1fd3783521489fcca6ba,top.donmor.tiddloid_205004.apk,top.donmor.tiddloid,Writing,test_v4,https://f-droid.org/repo/top.donmor.tiddloid_205004.apk
+313696152d957a69145681091686e65ad3572e7494b4c69edb53d16d68a4c394,app.brix_10.apk,app.brix,Multimedia,test_v4,https://f-droid.org/repo/app.brix_10.apk
+7f22c923f97d41f01c84424b91c84fe2c910698cd42037c8993e1d8a49a50ccf,app.passwordstore.pando85_12900.apk,app.passwordstore.pando85,Password & 2FA,test_v4,https://f-droid.org/repo/app.passwordstore.pando85_12900.apk
+01e5a5e82fc11ba58dc7e14d62b29d36e492d36b80d6c9c3e7a28b0b20796567,app.slauncher_104.apk,app.slauncher,Launcher,test_v4,https://f-droid.org/repo/app.slauncher_104.apk
+7da2d823d94525399d46d8c59908414c22fe445c9010da57a17703e5ca419966,com.MarcosDiez.shareviahttp_39.apk,com.MarcosDiez.shareviahttp,File Transfer,test_v4,https://f-droid.org/repo/com.MarcosDiez.shareviahttp_39.apk
+2d6424f47b58cded43e25331400c130f463356946c555bf53e3b56074a3c2736,com.akansh.fileserversuit_32.apk,com.akansh.fileserversuit,Connectivity,test_v4,https://f-droid.org/repo/com.akansh.fileserversuit_32.apk

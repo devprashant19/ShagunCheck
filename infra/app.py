@@ -360,7 +360,7 @@ class Shagun(Stack):
         api_fn = lam.DockerImageFunction(self, "Api",
             code=lam.DockerImageCode.from_image_asset(
                 str(ROOT), file="api/Dockerfile",
-                exclude=[".git", ".venv", "samples", "infra", "agent", "eval", "tests", "web", "ingest", "docs", "__pycache__"],
+                exclude=[".git", ".venv", "samples", "infra", "agent", "eval", "tests", "web", "ingest", "docs", "video", "pack", "__pycache__", ".pytest_cache"],
             ),
             memory_size=1024, timeout=Duration.seconds(30), tracing=lam.Tracing.ACTIVE,
             environment={
@@ -578,7 +578,7 @@ class Shagun(Stack):
             application_id=rules_app.ref,
             configuration_profile_id=rules_prof.ref,
             content_type="application/json",
-            content=json.dumps({"rules_version": "2026.12-3", "caution_threshold": 3, "danger_threshold": 6, "rollback_on_alarm": True}),
+            content=json.dumps({"rules_version": "2026.12-4", "caution_threshold": 3, "danger_threshold": 6, "rollback_on_alarm": True}),
         )
         rules_strat = appconfig.CfnDeploymentStrategy(
             self, "RulesImmediateStrategy",
