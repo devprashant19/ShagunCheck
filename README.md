@@ -2,13 +2,13 @@
 
 > **Fake wedding-card APKs spread through trusted family contacts. Shagun Check verifies the file in an air-gapped AWS vault, speaks the verdict in Hindi, and helps warn the sender without leaking anyone's contacts.**
 
-![AWS Serverless](https://img.shields.io/badge/AWS-Serverless%20%2B%20Isolated%20VPC-034f46) ![Spyware Recall 16/18](https://img.shields.io/badge/spyware%20recall-16%2F18-16a34a) ![Normal False Alarms 0/17](https://img.shields.io/badge/normal%20false%20alarms-0%2F17-16a34a) ![UI Verification 30/30](https://img.shields.io/badge/UI%20checks-30%2F30-2563eb) ![Page Weight Under 300 KB](https://img.shields.io/badge/first%20load-%3C300%20KB-64748b) ![No Licence Yet](https://img.shields.io/badge/licence-none%20chosen-b45309)
+![AWS Serverless](https://img.shields.io/badge/AWS-Serverless%20%2B%20Isolated%20VPC-034f46) ![Spyware Recall 16/18](https://img.shields.io/badge/spyware%20recall-16%2F18-16a34a) ![Normal False Alarms 0/17](https://img.shields.io/badge/normal%20false%20alarms-0%2F17-16a34a) ![UI Verification 30/30](https://img.shields.io/badge/UI%20checks-30%2F30-2563eb) ![Page Weight Under 300 KB](https://img.shields.io/badge/first%20load-%3C300%20KB-64748b) ![License MIT](https://img.shields.io/badge/license-MIT-034f46)
 
 - **Live AWS demo:** [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) *(Live AWS CloudFront + API Gateway deployment)*
 - **Short demo video (< 3 min):** [https://youtu.be/FG8-ixTOoNM](https://youtu.be/FG8-ixTOoNM) *(2m 57s submission film: wedding APK story, live demo, Reverse Family Trace & isolated AWS architecture)*
 - **Full technical walkthrough (~7 min):** [https://youtu.be/Pbc4SploXSc](https://youtu.be/Pbc4SploXSc) *(7m 04s in-depth engineering & feature walkthrough)*
 - **GitHub repository:** [github.com/devprashant19/ShagunCheck](https://github.com/devprashant19/ShagunCheck)
-- **Live accuracy, API & OpenAPI:** [/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) · [API Endpoint (`us-east-1`)](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod) · [openapi.yaml](openapi.yaml)
+- **Live accuracy, API & OpenAPI:** [/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) · [Live Trends API (`GET /trends`)](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod/trends) · [openapi.yaml](openapi.yaml)
 
 ## Links for Judges
 
@@ -19,7 +19,7 @@
 | **Full In-Depth Walkthrough (~7 min)** | [youtu.be/Pbc4SploXSc](https://youtu.be/Pbc4SploXSc) | Deep technical tour (`7:04`): `analyzer/rules.py`, Cedar `-32002 DENY`, VPC `nat_gateways=0`, `AppConfig`, benchmarks |
 | **GitHub Repository** | [github.com/devprashant19/ShagunCheck](https://github.com/devprashant19/ShagunCheck) | Full source code, CDK stacks, tests, evaluation harness, and commit history |
 | **Live Accuracy Page** | [d2rf4tp7cykcva.cloudfront.net/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) | Public measured detection rates, zero-alarm baseline counts & evaluation scope |
-| **Live API Gateway Endpoint** | [r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod) | Active AWS API Gateway backend (`openapi.yaml` routes) |
+| **Live API Gateway Endpoint** | [r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod/trends](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod/trends) | Active AWS API Gateway backend (`GET /trends` live JSON · full routes in `openapi.yaml`) |
 | **OpenAPI Contract** | [openapi.yaml](openapi.yaml) | Exact request/response schemas and route definitions |
 | **Architecture & Design Decisions** | [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/architecture.md](docs/architecture.md) · [decisions.md](decisions.md) | Isolated VPC (`nat_gateways=0`), AgentCore Cedar `ENFORCE`, AppSync/Firehose, GuardDuty & tradeoff ledger |
 | **Feature Status Matrix (62 Planned)** | [docs/features.md](docs/features.md) | Exact `shipped` / `partial` / `not built` status across `P0`, `P1`, and `P2` |
