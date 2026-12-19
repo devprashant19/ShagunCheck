@@ -11,6 +11,7 @@ import { TracePanel } from "./components/TracePanel";
 const ResultView = lazy(() => import("./components/ResultView").then((m) => ({ default: m.ResultView })));
 const ScamLab = lazy(() => import("./components/ScamLab").then((m) => ({ default: m.ScamLab })));
 const AwsShowcase = lazy(() => import("./components/AwsShowcase").then((m) => ({ default: m.AwsShowcase })));
+const EvidencePanel = lazy(() => import("./components/EvidencePanel").then((m) => ({ default: m.EvidencePanel })));
 const TourGuide = lazy(() => import("./components/TourGuide").then((m) => ({ default: m.TourGuide })));
 
 export function App() {
@@ -248,6 +249,7 @@ export function App() {
           <Suspense fallback={null}>
             <ScamLab />
             <AwsShowcase />
+            <EvidencePanel />
           </Suspense>
         )}
 
