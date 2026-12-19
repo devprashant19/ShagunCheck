@@ -30,6 +30,83 @@ VERIFIED_SIGNERS = {
         "certs": ["affdb124d3f4720c2f98dbca9eacba0514fba4306e20a2786c861c3c0d6ff292"],
         "source": "F-Droid release org.fossify.messages_27.apk verified via sha256 extraction",
     },
+    "in.gov.umang.negd.g2c": {
+        "package": "in.gov.umang.negd.g2c",
+        "publisher": "National eGovernance Division (UMANG, MeitY)",
+        "aliases": ["umang"],
+        "certs": ["d30df2e79010f6c0b91dc467cdfab405d20899109dc2f1b63ddd6cedfbfee5fc"],
+        "source": "APKMirror verified signature record for UMANG v2.23.5 (CN=UMANG, O=MeitY, Government of India)",
+    },
+    "cris.org.in.prs.ima": {
+        "package": "cris.org.in.prs.ima",
+        "publisher": "Indian Railway Catering & Tourism Corp (IRCTC)",
+        "aliases": ["irctc rail connect", "irctc connect"],
+        "certs": ["c755578fba433a036704ed9c3c81b1731df700c419a9ed52aefcb4791e6ae286"],
+        "source": "APKMirror verified signature record for IRCTC Rail Connect (CN=IRCTC Connect, O=IRCTC Ltd)",
+    },
+    "net.one97.paytm": {
+        "package": "net.one97.paytm",
+        "publisher": "Paytm (One97 Communications Ltd.)",
+        "aliases": ["paytm upi", "paytm secure"],
+        "certs": ["6cc26cfce7ef3e839102d19da83be4caa855120b351d949287d05a06a2ea65ca"],
+        "source": "APKMirror verified signature record for Paytm v10.82.5 (CN=Paytm, O=Paytm, Noida)",
+    },
+    "com.paytm.business": {
+        "package": "com.paytm.business",
+        "publisher": "Paytm for Business (One97 Communications Ltd.)",
+        "aliases": ["paytm for business", "paytm business"],
+        "certs": ["7bf1d96149a97275e2ce386bbbf24926fe75c3505041252dd4e1a6345b44f052"],
+        "source": "APKMirror verified signature record for Paytm for Business v9.49.6 (CN=Paytm Business App)",
+    },
+    "com.google.android.apps.nbu.paisa.user": {
+        "package": "com.google.android.apps.nbu.paisa.user",
+        "publisher": "Google Pay (Google LLC)",
+        "aliases": ["google pay", "googlepay", "gpay"],
+        "certs": ["c17b8e3e427bfcd99cc65ec24ff53ae917424292d723615b74636468e3223c0b"],
+        "source": "APKMirror verified signature record for Google Pay / Tez (CN=paisa_android_client, O=Google Inc.)",
+    },
+    "com.hdfcbank.payzapp": {
+        "package": "com.hdfcbank.payzapp",
+        "publisher": "HDFC Bank Ltd. (PayZapp)",
+        "aliases": ["hdfc payzapp", "payzapp"],
+        "certs": ["ca03ec881c6c1099cb1868c72b50a3442ac75e2386f906dfcd0783f90dc3633d"],
+        "source": "APKMirror verified signature record for HDFC PayZapp (Wibmo / enStage Mobile Team)",
+    },
+    "com.whatsapp": {
+        "package": "com.whatsapp",
+        "publisher": "WhatsApp LLC",
+        "aliases": ["whatsapp messenger"],
+        "certs": ["3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44"],
+        "source": "APKMirror verified signature record for WhatsApp Messenger (O=WhatsApp Inc.)",
+    },
+    "org.telegram.messenger": {
+        "package": "org.telegram.messenger",
+        "publisher": "Telegram FZ-LLC",
+        "aliases": ["telegram messenger"],
+        "certs": ["49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1"],
+        "source": "APKMirror verified signature record for Telegram (CN=Nikolay Kudashov)",
+    },
+    "org.thoughtcrime.securesms": {
+        "package": "org.thoughtcrime.securesms",
+        "publisher": "Signal Foundation",
+        "aliases": ["signal private messenger"],
+        "certs": ["29f34e5f27f211b424bc5bf9d67162c0eafba2da35af35c16416fc446276ba26"],
+        "source": "APKMirror verified signature record for Signal Private Messenger (CN=Whisper Systems)",
+    },
+    "com.truecaller": {
+        "package": "com.truecaller",
+        "publisher": "True Software Scandinavia AB",
+        "aliases": ["truecaller"],
+        "certs": ["7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"],
+        "source": "APKMirror verified signature record for Truecaller (CN=truecaller)",
+    },
+    "com.google.android.apps.messaging": {
+        "package": "com.google.android.apps.messaging",
+        "publisher": "Google Messages (Google LLC)",
+        "aliases": ["google messages"],
+        "certs": ["cc75526d6c0f80ac3b3a84eb44838440dbbe6b124443a7c7d7bd19182ac022c9"],
+        "source": "APKMirror verified signature record for Google Messages (CN=googlemessaging, O=Google Inc.)",
+    },
 }
 
 
@@ -69,6 +146,11 @@ BRAND_TOKENS = {
     "com.nic.mparivahan": ("mparivahan", "parivahan", "echallan"),
     "com.digilocker.android": ("digilocker",),
     "in.gov.uidai.mAadhaarPlus": ("maadhaar", "maadhaarplus"),
+    "in.gov.umang.negd.g2c": ("umang",),
+    "cris.org.in.prs.ima": ("irctc",),
+    "net.one97.paytm": ("paytm",),
+    "com.hdfcbank.payzapp": ("payzapp",),
+    "com.whatsapp": ("whatsapp",),
 }
 
 

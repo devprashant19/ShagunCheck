@@ -1,0 +1,56 @@
+sha256,file_name,package,category,set,url
+cff995c21caf94158e378a0661734574536160a4813eb2d5d8d3d912fbc56ed0,com.espruino.gadgetbridge.banglejs_257_01cce93.apk,com.espruino.gadgetbridge.banglejs,Connectivity,test_v2,https://f-droid.org/repo/com.espruino.gadgetbridge.banglejs_257_01cce93.apk
+514320f301c652549d42f1556b1ddd2761566194f046248a0b35e9be8f5aa0b3,nodomain.freeyourgadget.gadgetbridge_257_01cce93.apk,nodomain.freeyourgadget.gadgetbridge,Connectivity,test_v2,https://f-droid.org/repo/nodomain.freeyourgadget.gadgetbridge_257_01cce93.apk
+a8e196b9bae82d64bf908961541202e9159b91aa09e36f5d3343b17c982bfc2e,com.hmdm.launcher_16420.apk,com.hmdm.launcher,Security,test_v2,https://f-droid.org/repo/com.hmdm.launcher_16420.apk
+d926b06468cb707be9f6e1c39b355e0e8e4b9602222c8fb09083f11948b8476d,cc.zachy.pulse_258.apk,cc.zachy.pulse,Connectivity,test_v2,https://f-droid.org/repo/cc.zachy.pulse_258.apk
+e361033a4173254349dfed1e96d35d4fa5ce0b7a299a5e3e3a98ff65c208b0dc,com.owen282000.lifedashboard_13600.apk,com.owen282000.lifedashboard,Health Manager,test_v2,https://f-droid.org/repo/com.owen282000.lifedashboard_13600.apk
+860ea9d22d345f3c0389494617ca00e838d95e325d5ae63da0e26d97be4a9713,com.rousecontext_18.apk,com.rousecontext,Internet,test_v2,https://f-droid.org/repo/com.rousecontext_18.apk
+e4878ac5a7308f886747214168abffa332f8ae5577bcd1ab9ea8d6a41e84df87,com.jens.automation2_149.apk,com.jens.automation2,Notification,test_v2,https://f-droid.org/repo/com.jens.automation2_149.apk
+63bd912be22edcf1aa2304546e995819690e00fac8cb861e9c7a279d19e35c88,com.cweb.messenger_4208104.apk,com.cweb.messenger,Internet,test_v2,https://f-droid.org/repo/com.cweb.messenger_4208104.apk
+fa4abdae77cac2e16335eda41ca26e50167788fc34e4b74c61f840fd3b6209f4,com.anopticlabs.gravel_2611.apk,com.anopticlabs.gravel,Connectivity,test_v2,https://f-droid.org/repo/com.anopticlabs.gravel_2611.apk
+20cacca2791284f849d2222fc229915c0814bc7aa2ac193f07e65c819be846ee,com.zorinos.zorin_connect_13700.apk,com.zorinos.zorin_connect,File Transfer,test_v2,https://f-droid.org/repo/com.zorinos.zorin_connect_13700.apk
+ec8624353f05fb99119040f72ae62462450455f784eac834407e8ade6af2c3d5,app.chompass_128.apk,app.chompass,Diet,test_v2,https://f-droid.org/repo/app.chompass_128.apk
+db1c0f87fa09453566ed3298a505a6dbac4817b0606351a68964ab921c03baf4,com.termux.api_1004.apk,com.termux.api,Development,test_v2,https://f-droid.org/repo/com.termux.api_1004.apk
+1cedaae1a5e547ff52eb8339ecc086c07a972a9eba5b653eeffee08c8bce6789,org.avmedia.gshockGoogleSync_42941.apk,org.avmedia.gshockGoogleSync,Calendar & Agenda,test_v2,https://f-droid.org/repo/org.avmedia.gshockGoogleSync_42941.apk
+afca7f22c2ea0338e4c359d2eb816f02c7651a12aafe2cbfcc6738c997337d55,com.vicolo.chrono_283.apk,com.vicolo.chrono,Alarm Clock,test_v2,https://f-droid.org/repo/com.vicolo.chrono_283.apk
+b22a5e887d90ded1662acc01b7646ce4a9b9a122e48cbca1a15b278407cc9c64,io.github.sds100.keymapper_297.apk,io.github.sds100.keymapper,Keyboard & IME,test_v2,https://f-droid.org/repo/io.github.sds100.keymapper_297.apk
+03893d063f7b4a1aa137826391f31ae6c18ee85395a7f35649cfe2c75008a7a5,allen.town.focus.mastodon_1630.apk,allen.town.focus.mastodon,Connectivity,test_v2,https://f-droid.org/repo/allen.town.focus.mastodon_1630.apk
+4e552522bc938094c3be000a85700fec6f53465902dcc85abf45579779a45eff,de.mm20.launcher2.release_2026120900.apk,de.mm20.launcher2.release,Launcher,test_v2,https://f-droid.org/repo/de.mm20.launcher2.release_2026120900.apk
+ceee15dbdd55d469619172da253df0f836cce6bf1322b81c0d1b060f4c2b4eb0,com.guruswarupa.launchh_14.apk,com.guruswarupa.launchh,Digital Wellbeing,test_v2,https://f-droid.org/repo/com.guruswarupa.launchh_14.apk
+7e5942a7f6bd87b7501db4a83859097c1f5f3e303b1b33dee3eb3829d27104b1,com.katoaapps.openminilaunch_38.apk,com.katoaapps.openminilaunch,Launcher,test_v2,https://f-droid.org/repo/com.katoaapps.openminilaunch_38.apk
+fd407446ef718fe38066c711c079c29d5d42b70b1293a9915940122f8e9a50ab,de.nulide.findmydevice_46.apk,de.nulide.findmydevice,Emergency Action,test_v2,https://f-droid.org/repo/de.nulide.findmydevice_46.apk
+1fe8769828715368fd5987bbca8d2270c3bbbbb22669a745d4e15b66af40022c,de.nulide.findmydevice.edge_46.apk,de.nulide.findmydevice.edge,Emergency Action,test_v2,https://f-droid.org/repo/de.nulide.findmydevice.edge_46.apk
+4fd11fdc6c65904ca929e6815a5c9d251ed0be96618f8443e2b7e48b33f6a78c,com.flashbyte_33.apk,com.flashbyte,Connectivity,test_v2,https://f-droid.org/repo/com.flashbyte_33.apk
+c646c2899b3de1a1aea5470e7d63a58dd1b103898fd6cd3158f9481aae0a0299,com.micoyc.speakthat_63.apk,com.micoyc.speakthat,Notification,test_v2,https://f-droid.org/repo/com.micoyc.speakthat_63.apk
+d03ef7f805c19e90edf76d2e263b7c4cb1193b3452b278b3efe7877038a9b23f,com.ndev.moodyroutine_9.apk,com.ndev.moodyroutine,Digital Wellbeing,test_v2,https://f-droid.org/repo/com.ndev.moodyroutine_9.apk
+3ef4b761d63c3106bf8bf7229f1cec53dd1446b6de777421f985fa70658cf339,com.sosauce.cinnamon_15.apk,com.sosauce.cinnamon,Contact,test_v2,https://f-droid.org/repo/com.sosauce.cinnamon_15.apk
+4cede0e4b75390b76773bd8aea70a60ad69a830474c050e763d3ae3424029ae5,io.gitlab.maik3531.magnolienotes_21.apk,io.gitlab.maik3531.magnolienotes,Note,test_v2,https://f-droid.org/repo/io.gitlab.maik3531.magnolienotes_21.apk
+4dbdfa8b7b204da74bab64fa38128e9c45c93e9d2a1dbaf3ef18b4bc67cb07b1,com.anant.fitbuddy_91.apk,com.anant.fitbuddy,Diet,test_v2,https://f-droid.org/repo/com.anant.fitbuddy_91.apk
+ea9f2d770ed0ebec838fe73ea51a06b2fc525f4e301133e35f69cdcb24bcc2d6,dev.kerballone.spamblocker_624.apk,dev.kerballone.spamblocker,Phone & SMS,test_v2,https://f-droid.org/repo/dev.kerballone.spamblocker_624.apk
+7129183d4fed20a0f93cc80c56850804912dbce2d3918bef75fd406a83edc072,org.sipdroid.sipua_146.apk,org.sipdroid.sipua,Phone & SMS,test_v2,https://f-droid.org/repo/org.sipdroid.sipua_146.apk
+c19e7390066ae01eda8c906b6e7cf923c9f800249b91a8538552e90c7e170d7f,com.luc4n3x.levyra_3021000.apk,com.luc4n3x.levyra,Multimedia,test_v2,https://f-droid.org/repo/com.luc4n3x.levyra_3021000.apk
+8f5fc80008930d9ce09a7dcb6e928c01694403bae299e68116b10460e5b49cd0,com.machiav3lli.backup_8400.apk,com.machiav3lli.backup,System,test_v2,https://f-droid.org/repo/com.machiav3lli.backup_8400.apk
+af49db8308a05077c1e2afef8a85d34a3a0e66a860d529469d0513aa4139a4ed,com.novadial.phone_43.apk,com.novadial.phone,Phone & SMS,test_v2,https://f-droid.org/repo/com.novadial.phone_43.apk
+9444c0a3b900396b0306a5439c6a04d17964777f47fceadd0de476785859522c,com.tk.quicksearch_115.apk,com.tk.quicksearch,Launcher,test_v2,https://f-droid.org/repo/com.tk.quicksearch_115.apk
+e1f8e6f9178c7410e82ecb53657e21203becf04342494766c6a1a0e6fcdc0183,org.simlar_213013.apk,org.simlar,Phone & SMS,test_v2,https://f-droid.org/repo/org.simlar_213013.apk
+aea37479f124b70f41b9816b8a1e823a432c6d6011d0dd4d6fb1b254ebe2b19a,com.filestech.sms_312.apk,com.filestech.sms,Phone & SMS,test_v2,https://f-droid.org/repo/com.filestech.sms_312.apk
+f15dcc3b223bdf6bd03fde4dc88733b928bc377342c861a570c4a099e1112668,com.twig.app_328.apk,com.twig.app,Cloud Storage & File Sync,test_v2,https://f-droid.org/repo/com.twig.app_328.apk
+7a1f0e64a66170582ae0668da23630b6cb87b761f95a9a7d688824cc8bd04a6a,cz.mts.phone_1172.apk,cz.mts.phone,Phone & SMS,test_v2,https://f-droid.org/repo/cz.mts.phone_1172.apk
+717610b94efe0b4c141069c22811dab2a503b1ef732122274e53c48377ad73c1,org.draken.usagi_26.apk,org.draken.usagi,Ebook Reader,test_v2,https://f-droid.org/repo/org.draken.usagi_26.apk
+eec6e4dddaa484dd1bfea9d7b2e741472775069b407466548c5d975c4cc6355e,app.pwhs.universalinstaller_51.apk,app.pwhs.universalinstaller,App Manager,test_v2,https://f-droid.org/repo/app.pwhs.universalinstaller_51.apk
+9d79447bae0a6e184ff49c146e427e957f8ad3110bb13774a5417ada3af3a3d1,at.bitfire.davdroid_405220004.apk,at.bitfire.davdroid,Internet,test_v2,https://f-droid.org/repo/at.bitfire.davdroid_405220004.apk
+c83c7b2cb416ebe2f1dafab4c18531d9ea42b98eaa204d10ed21cef90ba975a4,ch.rmy.android.http_shortcuts_1104100001.apk,ch.rmy.android.http_shortcuts,System,test_v2,https://f-droid.org/repo/ch.rmy.android.http_shortcuts_1104100001.apk
+787d600108535898a616f474d433493ee159ebef61ca5ac8531aaef5aefe2a36,com.afkanerd.deku_9303.apk,com.afkanerd.deku,Phone & SMS,test_v2,https://f-droid.org/repo/com.afkanerd.deku_9303.apk
+5828b4e2d8ade767005d3dd46db6f0bca24a185c3a716f90bb7caf060e681cc0,com.firebirdberlin.nightdream.noGms_369.apk,com.firebirdberlin.nightdream.noGms,Alarm Clock,test_v2,https://f-droid.org/repo/com.firebirdberlin.nightdream.noGms_369.apk
+7cfe8aa5f5de5d2899cbb1d5b912db543026187bb3efd1b6644863a8e35a75d4,de.yaacc_60100.apk,de.yaacc,Cast,test_v2,https://f-droid.org/repo/de.yaacc_60100.apk
+3e3e9a18816af613caf9ad81b1c06f1198e01e38b7106e23cced407a9b1a4743,io.github.steve_linux.tsm_15.apk,io.github.steve_linux.tsm,Sports & Health,test_v2,https://f-droid.org/repo/io.github.steve_linux.tsm_15.apk
+edc142d573d65794ed6ba9f90b73e93b559c3312910f70fc842b6b6d12cad598,org.elnix.dragonlauncher_83.apk,org.elnix.dragonlauncher,Launcher,test_v2,https://f-droid.org/repo/org.elnix.dragonlauncher_83.apk
+593131c25bd6bad18b64be8a8f886e6d3b776332aa088aa77203a9b2cc3027c3,org.glpi.inventory.agent_39497.apk,org.glpi.inventory.agent,System,test_v2,https://f-droid.org/repo/org.glpi.inventory.agent_39497.apk
+f3c364c375b347dbc5b89a850c55334cbab17d298a3ae5b45750775239ef42f7,org.openhab.habdroid.beta_612.apk,org.openhab.habdroid.beta,Internet,test_v2,https://f-droid.org/repo/org.openhab.habdroid.beta_612.apk
+106a05740a21dba48f917f54897e2b43cde0994cd055ead6b704f98e1cf612ab,uk.nktnet.webviewkiosk_144.apk,uk.nktnet.webviewkiosk,Browser,test_v2,https://f-droid.org/repo/uk.nktnet.webviewkiosk_144.apk
+52c77c7653cf886dcee5e8dcf58d07cb925fa5366aea2a8c4423e45bdcbaf6d1,com.anindra.messages_39.apk,com.anindra.messages,Phone & SMS,test_v2,https://f-droid.org/repo/com.anindra.messages_39.apk
+d9bb15033def3e2bcecb6e2d9977c0b914d5f99b32dd09ab415f3968d63e71b1,com.oasisfeng.island.fdroid_51801.apk,com.oasisfeng.island.fdroid,App Manager,test_v2,https://f-droid.org/repo/com.oasisfeng.island.fdroid_51801.apk
+9de68350245837fa52adc77bce623161e78eecfe4a7f52c80bc4b375f636a215,org.asteroidos.sync_29.apk,org.asteroidos.sync,Connectivity,test_v2,https://f-droid.org/repo/org.asteroidos.sync_29.apk
+e76326363d3c6383777fc037a8d442d52d242ab15586f44302d387100be09129,spam.blocker_521.apk,spam.blocker,Phone & SMS,test_v2,https://f-droid.org/repo/spam.blocker_521.apk
+868b2fe374f8dcc14baadddc928d588a75ed75c94f741809a49770b89d4ebb5e,app.mlauncher_1120300.apk,app.mlauncher,Launcher,test_v2,https://f-droid.org/repo/app.mlauncher_1120300.apk
+86b80fef253ccbb1ac5bd007fcf429a4e7b84a8e203957b8f7c4aed9fd7f67cf,cf.playhi.freezeyou_151.apk,cf.playhi.freezeyou,App Manager,test_v2,https://f-droid.org/repo/cf.playhi.freezeyou_151.apk

@@ -32,6 +32,7 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
   const [fileName, setFileName] = useState("");
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [uploadedSid, setUploadedSid] = useState<string | null>(null);
+  const [chainToken, setChainToken] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState("");
   const [pdfOpen, setPdfOpen] = useState(false);
   const [pdfFields, setPdfFields] = useState({
@@ -46,9 +47,34 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
   const [pdfStatus, setPdfStatus] = useState("");
   const [batchRows, setBatchRows] = useState<Array<{ name: string; verdict: string; detail: string }>>([]);
 
+  const urlParentToken = (() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get("parent") || "";
+      return /^[0-9a-f]{16}$/i.test(p) ? p.toLowerCase() : null;
+    } catch {
+      return null;
+    }
+  })();
+
   const publishScan = (res: ScanResult | null) => {
     setScan(res);
+    setChainToken(null);
     onResult?.(res);
+    if (res && urlParentToken) {
+      apiJson<{ child_token?: string }>("/chain/edge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          parent_token: urlParentToken,
+          verdict: res.result.verdict,
+          practice: Boolean(res.practice),
+        }),
+      })
+        .then((edge) => {
+          if (edge?.child_token) setChainToken(edge.child_token);
+        })
+        .catch(() => {});
+    }
   };
 
   const runFile = async (file: File, practice = false) => {
@@ -372,6 +398,9 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
                 scan={scan}
                 fileName={fileName}
                 uploadedScanId={uploadedSid}
+                parentToken={urlParentToken}
+                childToken={chainToken}
+                onChainToken={setChainToken}
                 onDeleted={() => setUploadedSid(null)}
                 onOpenRecovery={onOpenRecovery}
                 onOpenPdf={() => setPdfOpen(true)}

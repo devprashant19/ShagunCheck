@@ -1,0 +1,91 @@
+"""Tests for expanded verified signers and Wilson 95% CI scoring in eval/score.py."""
+import csv
+import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "analyzer"))
+
+import official_signers  # noqa: E402
+import rules  # noqa: E402
+
+
+def _load_score_mod():
+    spec = importlib.util.spec_from_file_location("eval_score", ROOT / "eval" / "score.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_expanded_indian_publisher_signers_verified():
+    expected_pkgs = {
+        "com.nic.mparivahan",
+        "com.digilocker.android",
+        "in.gov.uidai.mAadhaarPlus",
+        "org.fossify.messages",
+        "in.gov.umang.negd.g2c",
+        "cris.org.in.prs.ima",
+        "net.one97.paytm",
+        "com.paytm.business",
+        "com.google.android.apps.nbu.paisa.user",
+        "com.hdfcbank.payzapp",
+        "com.whatsapp",
+        "org.telegram.messenger",
+        "org.thoughtcrime.securesms",
+        "com.truecaller",
+        "com.google.android.apps.messaging",
+    }
+    assert expected_pkgs.issubset(set(official_signers.VERIFIED_SIGNERS.keys()))
+    for pkg in expected_pkgs:
+        real_cert = official_signers.VERIFIED_SIGNERS[pkg]["certs"][0]
+        ok = official_signers.check_official_signer({"package": pkg, "certs": [real_cert]})
+        assert ok["official_signer_verified"] is True
+        fake = rules.evaluate({
+            "name": "update.apk",
+            "package": pkg,
+            "permissions": [],
+            "accessibility_service": False,
+            "notification_listener": False,
+            "has_launcher": True,
+            "embedded_apk": False,
+            "telegram_bot": False,
+            "certs": ["0" * 64],
+        })
+        assert "FAKE_OFFICIAL_SIGNER" in fake["rules"]
+        assert fake["verdict"] == "danger_signs"
+
+
+def test_benign_related_wording_does_not_false_flag_official_signer():
+    # Generic WhatsApp backup helper filename should not falsely match "whatsapp messenger"
+    res = official_signers.check_official_signer({"name": "WhatsApp Sticker Maker.apk", "package": "org.example.stickers", "certs": ["a" * 64]})
+    assert res["official_signer_verified"] is None
+
+
+def test_score_wilson_ci_and_per_family_output(tmp_path, capsys):
+    mod = _load_score_mod()
+    lo, hi = mod.wilson_ci(16, 18)
+    assert 0.65 < lo < 0.89 < hi < 0.99
+
+    r_csv = tmp_path / "res.csv"
+    f_csv = tmp_path / "fam.csv"
+    with open(r_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["sha256", "label", "verdict", "set"])
+        w.writerow(["a" * 64, "spyware", "danger_signs", "test"])
+        w.writerow(["b" * 64, "spyware", "caution", "test"])
+        w.writerow(["c" * 64, "normal", "none_found", "test"])
+    with open(f_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["sha256", "file_name", "family", "group", "set"])
+        w.writerow(["a" * 64, "x.apk", "Cerberus", "g1", "test"])
+        w.writerow(["b" * 64, "y.apk", "IndiaWeddingLure", "g2", "test"])
+
+    rc = mod.score_file(str(r_csv), str(f_csv))
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "95% Wilson CI" in out
+    assert "per_family_spyware_recall:" in out
+    assert "Cerberus: 1/1" in out
+    assert "IndiaWeddingLure: 0/1" in out

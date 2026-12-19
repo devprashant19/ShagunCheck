@@ -6,12 +6,15 @@ interface Props {
   scan: ScanResult;
   fileName: string;
   uploadedScanId?: string | null;
+  parentToken?: string | null;
+  childToken?: string | null;
+  onChainToken?: (tok: string) => void;
   onDeleted?: () => void;
   onOpenRecovery?: () => void;
   onOpenPdf?: () => void;
 }
 
-export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRecovery, onOpenPdf }: Props) {
+export function ResultView({ scan, fileName, uploadedScanId, parentToken, childToken, onChainToken, onDeleted, onOpenRecovery, onOpenPdf }: Props) {
   const [speaking, setSpeaking] = useState<"hi" | "en" | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
   const [trLang, setTrLang] = useState("mr");
@@ -19,6 +22,7 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
   const [deleted, setDeleted] = useState(false);
   const [senderPick, setSenderPick] = useState<"" | "family" | "friend" | "unknown" | "skipped">("");
   const [rescueUrl, setRescueUrl] = useState("");
+  const [shareToken, setShareToken] = useState<string | null>(null);
 
   const v = scan.result.verdict;
   const cls = v === "danger_signs" ? "verdict-danger" : v === "caution" ? "verdict-caution" : "verdict-none";
@@ -32,22 +36,42 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
   };
 
   const shareFamily = async () => {
+    let tok = shareToken || childToken;
+    if (!tok) {
+      try {
+        const edge = await apiJson<{ child_token?: string }>("/chain/edge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parent_token: parentToken || null, verdict: v, practice: Boolean(scan.practice) }),
+        });
+        if (edge?.child_token) {
+          tok = edge.child_token;
+          setShareToken(tok);
+          onChainToken?.(tok);
+        }
+      } catch { /* offline fallback uses bare origin */ }
+    }
+    const shareUrl = tok ? `${window.location.origin}/?parent=${encodeURIComponent(tok)}` : window.location.origin;
     const text =
       `Shagun Check Alert (${v})\n` +
       `Item: ${fileName || "forwarded check"}\n` +
       `HI: ${scan.explanation.hi.headline}\n` +
       `EN: ${scan.explanation.en.headline}\n` +
-      `Check before installing: ${window.location.origin}`;
+      `Check before installing: ${shareUrl}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Shagun Check Warning / चेतावनी", text, url: window.location.origin });
-        setStatusMsg("Warning shared with family. परिवार को चेतावनी भेजी गई।");
+        await navigator.share({ title: "Shagun Check Warning / चेतावनी", text, url: shareUrl });
+        setStatusMsg("Warning shared with family (anonymous hop link included). परिवार को चेतावनी भेजी गई।");
         return;
       }
     } catch { /* clipboard fallback */ }
     try {
       await navigator.clipboard.writeText(text);
-      setStatusMsg("Warning copied — paste into WhatsApp. चेतावनी कॉपी हो गई है — WhatsApp में पेस्ट करें।");
+      setStatusMsg(
+        tok
+          ? `Warning copied with anonymous hop link (?parent=${tok}) — paste into WhatsApp. चेतावनी कॉपी हो गई है।`
+          : "Warning copied — paste into WhatsApp. चेतावनी कॉपी हो गई है — WhatsApp में पेस्ट करें।"
+      );
     } catch {
       setStatusMsg(text);
     }
