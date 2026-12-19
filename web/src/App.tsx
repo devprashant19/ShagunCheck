@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall, Compass } from "lucide-react";
+import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall, Compass, Menu, X } from "lucide-react";
 import { apiJson, type RescueCardData, type ScanResult } from "./api";
 import { useNavIndicator, useReveal, useScrolled } from "./motion";
 import { BrandLogo } from "./components/BrandLogo";
@@ -32,6 +32,7 @@ export function App() {
   const [rescueErr, setRescueErr] = useState("");
   const [latestScan, setLatestScan] = useState<ScanResult | null>(null);
   const [showSecondary, setShowSecondary] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useReveal(rootRef);
   useNavIndicator(navRef, activeNav);
@@ -87,6 +88,7 @@ export function App() {
   const scrollTo = (id: string, key: string) => {
     setActiveNav(key);
     setShowSecondary(true);
+    setMobileNavOpen(false);
     window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 30);
   };
 
@@ -99,7 +101,7 @@ export function App() {
           <a href="#top" className="brand" onClick={() => setActiveNav("check")}>
             <BrandLogo size={40} />
             <div>
-              <div className="brand-name">Shagun Check · शगुन चेक</div>
+              <div className="brand-name">Shagun Check<span className="hide-xs"> · शगुन चेक</span></div>
               <div className="brand-sub">Cyber Kavach on AWS</div>
             </div>
           </a>
@@ -132,7 +134,7 @@ export function App() {
               onClick={() => setTourIdx(tourIdx === null ? 0 : null)}
               style={{ background: "var(--deep)", color: "var(--deep-fg)", borderColor: "var(--deep)" }}
             >
-              <Compass size={16} /> Guided Tour
+              <Compass size={16} /> <span className="hide-xs">Guided </span>Tour
             </button>
             <button
               type="button"
@@ -141,10 +143,64 @@ export function App() {
               onClick={() => setTheme((t) => (t === "cream" ? "night" : "cream"))}
             >
               {theme === "cream" ? <Moon size={16} /> : <Sun size={16} />}
-              {theme === "cream" ? "Night" : "Cream"}
+              <span className="hide-xs">{theme === "cream" ? "Night" : "Cream"}</span>
+            </button>
+            <button
+              type="button"
+              className="chip-btn mob-menu-btn"
+              aria-label={mobileNavOpen ? "Close menu" : "Open navigation menu"}
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMobileNavOpen((v) => !v)}
+            >
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </header>
+        {mobileNavOpen && (
+          <nav id="mobile-nav" className="mob-nav" aria-label="Mobile sections">
+            <a
+              href="#check"
+              className={activeNav === "check" ? "active" : ""}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo("check", "check");
+              }}
+            >
+              Check / जाँच
+            </a>
+            <a
+              href="#scam-lab"
+              className={activeNav === "scam-lab" ? "active" : ""}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo("scam-lab", "scam-lab");
+              }}
+            >
+              Msg · Link · UPI
+            </a>
+            <a
+              href="#recover"
+              className={activeNav === "recover" ? "active" : ""}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo("recover", "recover");
+              }}
+            >
+              1930 Help
+            </a>
+            <a
+              href="#proof"
+              className={activeNav === "proof" ? "active" : ""}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo("proof", "proof");
+              }}
+            >
+              Proof &amp; AWS
+            </a>
+          </nav>
+        )}
       </div>
 
       <main id="main-content" className="page-wrap">
@@ -198,7 +254,7 @@ export function App() {
                 <PhoneCall size={18} /> I Already Installed It (1930)
               </button>
             </div>
-            <div className="grid-3" style={{ marginTop: 18, gap: 10 }}>
+            <div className="grid-3 hero-kpis" style={{ marginTop: 18, gap: 10 }}>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
                 <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>16 / 18</div>
                 <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Test Spyware Flagged</div>
