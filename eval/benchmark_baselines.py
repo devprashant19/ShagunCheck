@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
+import random
 import sys
 from pathlib import Path
 
@@ -18,27 +20,51 @@ sys.path.insert(0, str(ROOT / "analyzer"))
 import rules  # noqa: E402
 
 
-def _metrics(rows: list[tuple[str, str]]) -> dict:
+def _wilson_ci(k: int, n: int, z: float = 1.96) -> list[float]:
+    if n <= 0:
+        return [0.0, 0.0]
+    p = k / n
+    denom = 1 + (z * z) / n
+    center = (p + (z * z) / (2 * n)) / denom
+    half = (z * math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def _metrics(rows: list[tuple[str, str]], seeds: int = 10) -> dict:
     spy = [v for lbl, v in rows if lbl == "spyware"]
     norm = [v for lbl, v in rows if lbl == "normal"]
     tp = sum(v == "danger_signs" for v in spy)
     fp = sum(v == "danger_signs" for v in norm)
-    fn = len(spy) - tp
     tn = len(norm) - fp
     prec = round(tp / (tp + fp), 4) if (tp + fp) else 1.0
     rec = round(tp / len(spy), 4) if spy else 0.0
     f1 = round((2 * prec * rec) / (prec + rec), 4) if (prec + rec) else 0.0
+    boot_f1 = []
+    if spy and norm:
+        for s in range(seeds):
+            rng = random.Random(20261200 + s)
+            bs = [rng.choice(spy) for _ in range(len(spy))]
+            bn = [rng.choice(norm) for _ in range(len(norm))]
+            btp = sum(v == "danger_signs" for v in bs)
+            bfp = sum(v == "danger_signs" for v in bn)
+            bp = btp / (btp + bfp) if (btp + bfp) else 1.0
+            br = btp / len(bs)
+            boot_f1.append(round((2 * bp * br) / (bp + br), 4) if (bp + br) else 0.0)
     return {
         "spyware_total": len(spy),
         "detected_danger": tp,
+        "recall_ci95": _wilson_ci(tp, len(spy)),
         "spyware_caution": sum(v == "caution" for v in spy),
         "spyware_could_not_check": sum(v == "could_not_check" for v in spy),
         "normal_total": len(norm),
         "false_alarms_danger": fp,
+        "false_alarm_ci95": _wilson_ci(fp, len(norm)),
         "normal_caution": sum(v == "caution" for v in norm),
         "precision": prec,
         "recall": rec,
         "f1": f1,
+        "bootstrap_10seed_f1_min": min(boot_f1) if boot_f1 else f1,
+        "bootstrap_10seed_f1_mean": round(sum(boot_f1) / len(boot_f1), 4) if boot_f1 else f1,
         "specificity": round(tn / len(norm), 4) if norm else 1.0,
     }
 
