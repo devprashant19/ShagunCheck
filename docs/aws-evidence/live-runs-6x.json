@@ -1,0 +1,226 @@
+{
+  "api": "https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod",
+  "live_operator_runs": 6,
+  "runs": [
+    {
+      "run_id": "run_1_shaadi_lure",
+      "ts_utc": "2026-12-19T09:19:14Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "danger_signs"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/216b04fe77d74079b4f298cf00d44cfc.pdf"
+      }
+    },
+    {
+      "run_id": "run_2_challan_lure",
+      "ts_utc": "2026-12-19T09:19:22Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "danger_signs"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "caution",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/4b7dd97bbc8746619a9ad8a08e219b00.pdf"
+      }
+    },
+    {
+      "run_id": "run_3_fossify_clean",
+      "ts_utc": "2026-12-19T09:19:29Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "caution",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "none_found"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "none_found",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/a913df20c3304ebe80e1e5b964d91bd7.pdf"
+      }
+    },
+    {
+      "run_id": "run_4_kisan_lure",
+      "ts_utc": "2026-12-19T09:19:36Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "danger_signs"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/76e5c11cc9ea4bbfb181bf066aadcd7c.pdf"
+      }
+    },
+    {
+      "run_id": "run_5_courier_lure",
+      "ts_utc": "2026-12-19T09:19:43Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "caution"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/675c3adf31f54d8bbc9a29890da26ec4.pdf"
+      }
+    },
+    {
+      "run_id": "run_6_sbl_lure",
+      "ts_utc": "2026-12-19T09:19:48Z",
+      "lookup": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "skipped_upload": true,
+        "hit": true
+      },
+      "text": {
+        "code": 200,
+        "verdict": "danger_signs"
+      },
+      "link": {
+        "code": 200,
+        "verdict": "danger_signs",
+        "network_requests": 0
+      },
+      "upi": {
+        "code": 200,
+        "payee": null
+      },
+      "translate_mr": {
+        "code": 200,
+        "machine_translated": true
+      },
+      "voice_polly": {
+        "code": 200,
+        "bytes_b64": 26364
+      },
+      "pdf_pack": {
+        "code": 201,
+        "key": "reports/18f3a7ae433c4024a2df794926e4f0cb.pdf"
+      }
+    }
+  ],
+  "live_trends": {
+    "code": 200,
+    "min_count": 5,
+    "verdicts": [
+      {
+        "verdict": "none_found",
+        "count": 136
+      }
+    ]
+  }
+}
