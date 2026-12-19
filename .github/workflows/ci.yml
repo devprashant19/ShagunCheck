@@ -9,9 +9,21 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-dev.txt pip-audit
+      - run: pip-audit -r api/requirements.txt -r analyzer/requirements.txt
       - run: python -m pytest -q tests
-      - run: npm install && npm run build
+      - run: python eval/score.py results.csv && python eval/benchmark_baselines.py
+      - run: npm ci && npm audit --audit-level=critical && npm run build
         working-directory: web
-      - run: npx --yes aws-cdk@2.1151.0 synth -q
+      - name: Enforce < 300 KB first-load bundle budget (F54)
+        run: |
+          python -c "
+          from pathlib import Path
+          dist = Path('web/dist')
+          files = [dist / 'index.html'] + list((dist / 'assets').glob('index-*.js')) + list((dist / 'assets').glob('index-*.css'))
+          total = sum(p.stat().st_size for p in files)
+          print(f'First-load core bundle: {total} bytes (limit 307200)')
+          assert total <= 307200, f'Bundle exceeded 300 KB: {total}'
+          "
+      - run: npx --yes aws-cdk synth -q
         working-directory: infra
