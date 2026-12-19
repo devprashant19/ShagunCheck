@@ -1,0 +1,36 @@
+{
+  "api": "https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod",
+  "ts": "2026-12-19T09:47:21.545Z",
+  "probes": [
+    {
+      "method": "POST",
+      "path": "/drafts/11111111111111111111111111111111/submit",
+      "status": 403,
+      "snippet": "{\"message\":\"Missing Authentication Token\"}"
+    },
+    {
+      "method": "POST",
+      "path": "/community-reports/11111111111111111111111111111111/moderate",
+      "status": 403,
+      "snippet": "{\"message\":\"Missing Authentication Token\"}"
+    },
+    {
+      "method": "GET",
+      "path": "/helper-links/00000000000000000000000000000000.0000000000000000",
+      "status": 404,
+      "snippet": "{\"error\": \"invalid token\"}"
+    },
+    {
+      "method": "POST",
+      "path": "/scans/lookup",
+      "status": 400,
+      "snippet": "{\"error\": \"bad sha256\"}"
+    },
+    {
+      "method": "POST",
+      "path": "/checks/link",
+      "status": 400,
+      "snippet": "{\"error\": \"valid http/https url is required\"}"
+    }
+  ]
+}

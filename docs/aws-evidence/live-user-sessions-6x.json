@@ -1,0 +1,60 @@
+{
+  "site": "https://d2rf4tp7cykcva.cloudfront.net",
+  "api": "https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod",
+  "total_live_browser_sessions": 6,
+  "sessions": [
+    {
+      "session": 1,
+      "flow": "CloudFront Hash-Skip + Verdict",
+      "url": "https://d2rf4tp7cykcva.cloudfront.net",
+      "observed": "खतरे के संकेत मिले। इंस्टॉल न करें।",
+      "ts": "2026-12-19T09:46:43.293Z"
+    },
+    {
+      "session": 2,
+      "flow": "CloudFront Mobile Scam Message Check",
+      "viewport": "412x915",
+      "observed": "Rules: text-2026.12-1",
+      "ts": "2026-12-19T09:46:52.592Z"
+    },
+    {
+      "session": 3,
+      "flow": "CloudFront Zero-Network URL Text Check",
+      "observed": "लिंक के पते में खतरे के संकेत हैं। इसे न खोलें।",
+      "ts": "2026-12-19T09:47:00.423Z"
+    },
+    {
+      "session": 4,
+      "flow": "CloudFront Mobile UPI QR Explainer",
+      "viewport": "412x915",
+      "observed": "Payee prize-claim@ybl + PIN warning displayed",
+      "ts": "2026-12-19T09:47:06.772Z"
+    },
+    {
+      "session": 5,
+      "flow": "CloudFront S3 Complaint Pack PDF",
+      "observed": "Presigned S3 PDF ready (15 min link)",
+      "ts": "2026-12-19T09:47:13.619Z"
+    },
+    {
+      "session": 6,
+      "flow": "CloudFront 1930 Recovery Wizard + Live Athena/DynamoDB Trends",
+      "observed": "Step 3 (1930) shown; Live /trends min_count=5 verdicts=[{\"verdict\":\"none_found\",\"count\":136}]",
+      "ts": "2026-12-19T09:47:17.997Z"
+    }
+  ],
+  "storage_architecture": {
+    "dynamodb_table_items": [
+      "SCAN#<scanId> (24h TTL; result, bilingual explanation, links, ref_id; zero contacts/SMS)",
+      "CACHE#<sha256>#<rules_version> (24h TTL; reused by POST /scans/lookup)",
+      "IND#<cert|repack|dex|host>#<val> (campaign indicators, no PII)",
+      "REPORT#<reportId> (hidden until IAM /moderate approval; PHONE_OR_UPI PII stripped)",
+      "RESCUE#<id> / HELPER#<id> (atomic 1-time ConditionExpression + TTL)",
+      "PRAC# / PRAC_CHAIN (isolated Practice decoy keyspace)"
+    ],
+    "s3_buckets": [
+      "UploadsBucket: incoming/<scanId> (1-day lifecycle expiration) & reports/<uuid>.pdf (15m presigned URL)",
+      "TrendsBucket: events/ (DynamoDB Streams aggregates >= 5) & spread/ (Kinesis Firehose -> Athena)"
+    ]
+  }
+}
