@@ -385,3 +385,77 @@ def test_f44_appconfig_rules_load_and_rollback_fallback(monkeypatch):
     rb = rules.get_runtime_rules_config(force_refresh=True)
     assert rb["rules_version"] == rules.RULES_VERSION and rb["source"] == "bundled"
     rules._APPCONFIG_CACHE.clear()
+
+
+def test_f49_fault_injection_always_returns_could_not_check(monkeypatch):
+    """F49 guarantees forced analyzer failure routes to could_not_check and never none_found."""
+    import boto3
+    import moto
+    import handler as az_handler  # noqa: E402
+
+    monkeypatch.setenv("FORCE_FAULT", "1")
+    try:
+        try:
+            az_handler.analyze({"scanId": "fault1", "key": "incoming/fault1", "name": "test.apk"}, None)
+            raise AssertionError("Expected injected RuntimeError")
+        except RuntimeError as exc:
+            err_msg = str(exc)
+    finally:
+        monkeypatch.delenv("FORCE_FAULT", raising=False)
+
+    with moto.mock_aws():
+        ddb = boto3.resource("dynamodb", region_name="ap-south-1")
+        tbl = ddb.create_table(
+            TableName="shagun-test",
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}, {"AttributeName": "sk", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        monkeypatch.setenv("TABLE", "shagun-test")
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+        az_handler.failed({"scanId": "fault1", "error": {"Error": "RuntimeError", "Cause": err_msg}}, None)
+        saved = tbl.get_item(Key={"pk": "SCAN#fault1", "sk": "RESULT"})["Item"]
+        assert saved["result"]["verdict"] == "could_not_check"
+
+
+def test_f50_retention_auditor_proof_and_stale_remediation(monkeypatch):
+    """F50 proves compliant 0-stale receipt and remediates+alerts when an object exceeds 24h age."""
+    import datetime
+    import json
+
+    import boto3
+    import moto
+    import retention  # noqa: E402
+
+    with moto.mock_aws():
+        s3 = boto3.client("s3", region_name="ap-south-1")
+        s3.create_bucket(Bucket="u-bucket", CreateBucketConfiguration={"LocationConstraint": "ap-south-1"})
+        s3.create_bucket(Bucket="t-bucket", CreateBucketConfiguration={"LocationConstraint": "ap-south-1"})
+        sns = boto3.client("sns", region_name="ap-south-1")
+        topic = sns.create_topic(Name="alerts")["TopicArn"]
+        monkeypatch.setenv("UPLOADS_BUCKET", "u-bucket")
+        monkeypatch.setenv("TRENDS_BUCKET", "t-bucket")
+        monkeypatch.setenv("ALERTS_TOPIC", topic)
+        monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+
+        # 1. Fresh object (<24h) -> compliant: True, stale: 0
+        s3.put_object(Bucket="u-bucket", Key="incoming/fresh1", Body=b"abc")
+        res_clean = retention.handler({}, None)
+        assert res_clean["compliant"] is True and res_clean["stale_objects_over_24h"] == 0
+
+        # 2. Simulate >24h object by monkeypatching cutoff forward by 48h -> removed & audited
+        orig_dt = datetime.datetime
+        orig_td = datetime.timedelta
+
+        class FutureDT(orig_dt):
+            @classmethod
+            def now(cls, tz=None):
+                return orig_dt.now(tz) + orig_td(hours=48)
+
+        monkeypatch.setattr(retention.datetime, "datetime", FutureDT)
+        res_stale = retention.handler({}, None)
+        assert res_stale["stale_objects_over_24h"] == 1 and res_stale["compliant"] is False
+        assert "Contents" not in s3.list_objects_v2(Bucket="u-bucket", Prefix="incoming/")
+        day = FutureDT.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        receipt = json.loads(s3.get_object(Bucket="t-bucket", Key=f"retention-audit/{day}.json")["Body"].read())
+        assert receipt["remediated"] == 1
