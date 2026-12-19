@@ -9,13 +9,15 @@ Copy [.env.example](../.env.example) for local scripts. Never commit a real `.en
 | `ALLOW_ORIGIN` | `infra/app.py`, `api/handler.py` | CloudFront HTTPS origin allowed by CORS headers | `https://<dist>.cloudfront.net` |
 | `API_URL` | Live test / client override | Base API Gateway URL (`window.API` is injected via `/config.js` at deploy) | `https://<api>.execute-api.<region>.amazonaws.com/prod` |
 | `TABLE` | `infra/app.py`, `api/`, `analyzer/`, `agent/` | Single DynamoDB table (`SCAN#`, `PRAC#`, `CACHE#`, `SIGNER#`, `IND#`, `RESCUE#`, `CHAIN`, `DRAFT#`) | Set by CDK |
-| `BUCKET` | `infra/app.py`, `api/`, `analyzer/` | Private uploads S3 bucket with 1-day lifecycle expiration | Set by CDK |
+| `BUCKET`, `UPLOADS_BUCKET` | `infra/app.py`, `api/`, `analyzer/`, `analyzer/retention.py` | Private uploads S3 bucket with 1-day lifecycle expiration and daily `RetentionAuditor` checks | Set by CDK |
 | `SAMPLES_BUCKET` | `infra/app.py`, `analyzer/`, `ingest/` | Private operator-only research samples bucket (no public access or CORS) | Set by CDK |
-| `TRENDS_BUCKET` | `infra/app.py`, `api/`, `analyzer/` | S3 bucket holding `events/`, Kinesis Firehose `spread/`, and Synthetics `canary/` logs | Set by CDK |
+| `TRENDS_BUCKET` | `infra/app.py`, `api/`, `analyzer/` | S3 bucket holding `events/`, Kinesis Firehose `spread/`, `retention-audit/`, and Synthetics `canary/` logs | Set by CDK |
 | `QUEUE_URL` | `infra/app.py`, `api/handler.py` | SQS burst queue feeding `QueueWorker` and Step Functions | Set by CDK |
-| `MACHINE` | `infra/app.py`, `api/handler.py`, `api/sqs_worker.py` | Step Functions ARN for APK inspection (`Flow`) | Set by CDK |
+| `MACHINE`, `BATCH_MACHINE` | `infra/app.py`, `api/handler.py`, `api/sqs_worker.py` | Step Functions ARNs for single (`Flow`) and parallel `Map` batch (`BatchFlow`) APK inspection | Set by CDK |
 | `APPROVAL_MACHINE` | `infra/app.py`, `api/handler.py` | Step Functions ARN for `.waitForTaskToken` draft approval (`DraftApproval`) | Set by CDK |
-| `ALERT_BUS` | `infra/app.py`, `analyzer/handler.py` | EventBridge bus name for deduplicated `NewCampaignDetected` alerts | `default` |
+| `ALERT_BUS`, `ALERTS_TOPIC` | `infra/app.py`, `analyzer/handler.py`, `analyzer/retention.py` | EventBridge bus and SNS topic for deduplicated campaign, canary, and >24h retention alerts | `default` / Set by CDK |
+| `APPCONFIG_APP`, `APPCONFIG_ENV`, `APPCONFIG_PROFILE` | `infra/app.py`, `analyzer/rules.py`, `api/handler.py` | AWS AppConfig rules application, live environment, and configuration profile IDs | Set by CDK |
+| `FORCE_FAULT` | `analyzer/handler.py`, `tests/` | Test-only fault-injection flag (`"1"`) verifying failures route cleanly to `could_not_check` | Unset |
 | `GUARDRAIL_ID`, `GUARDRAIL_VERSION` | `infra/app.py`, `analyzer/`, `api/` | Bedrock Guardrail ID and published version (`WordGuardrail`) | Set by CDK |
 | `REWORD_MODEL_ID` | `infra/app.py`, `analyzer/handler.py` | Bedrock text model for optional family rewording (`apac.amazon.nova-micro-v1:0` in `ap-south-1`) | Set by `IsApSouth1` |
 | `VISION_MODEL_ID` | `infra/app.py`, `api/handler.py` | Bedrock Vision model for screenshot transcription (`apac.amazon.nova-lite-v1:0` in `ap-south-1`) | Set by `IsApSouth1` |
