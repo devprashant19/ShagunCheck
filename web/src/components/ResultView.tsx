@@ -252,6 +252,12 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
           <p style={{ fontWeight: 700, fontSize: "1.02rem" }}>
             T1 · Who sent this? / यह फ़ाइल किसने भेजी? <span style={{ fontWeight: 500, fontSize: "0.86rem", color: "var(--dim)" }}>(Optional · Stays in your browser; server learns nothing)</span>
           </p>
+          <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
+            क्यों पूछ रहे हैं? अगर किसी रिश्तेदार का फ़ोन हैक हुआ है, तो ऐप अपने-आप परिवार में आगे भेजता है। नाम या नंबर सर्वर पर नहीं जाता — नीचे चुनकर तुरंत <strong>कॉल चेतावनी कार्ड</strong> और <strong>1930 हेल्पलाइन</strong> मदद पाएँ।
+          </p>
+          <p style={{ fontSize: "0.84rem", color: "var(--dim)", marginTop: 4 }}>
+            Why we ask: Compromised phones auto-forward malicious APKs. Your contact stays private in this browser — pick below to get a &ldquo;Call, do not text&rdquo; Rescue Card and India&apos;s 1930 helpline steps.
+          </p>
           <div className="actions" style={{ marginTop: 10 }}>
             <button type="button" className={`chip-btn`} onClick={() => setSenderPick("family")}>Family / परिवार</button>
             <button type="button" className={`chip-btn`} onClick={() => setSenderPick("friend")}>Friend / मित्र</button>
@@ -270,6 +276,9 @@ export function ResultView({ scan, fileName, uploadedScanId, onDeleted, onOpenRe
               </p>
               <p style={{ marginTop: 6 }}>
                 हो सकता है उनके फ़ोन से उनकी जानकारी के बिना यह फ़ाइल आगे भेजी गई हो। चैट में जवाब न दें — <strong>सीधे कॉल करके</strong> उन्हें ऐप हटाने को कहें।
+              </p>
+              <p style={{ marginTop: 8, padding: "8px 10px", background: "var(--amber-bg)", borderRadius: 8, fontSize: "0.86rem" }}>
+                <strong>1930 क्या है? / What is 1930?</strong> भारत सरकार (I4C) की राष्ट्रीय साइबर हेल्पलाइन — अगर पैसे कटे हैं या OTP/पिन गया है, तो पहले घंटे में <strong>1930</strong> पर कॉल करें या <span className="mono">cybercrime.gov.in</span> पर रिपोर्ट करें। (India&apos;s official first-hour cyber fraud helpline.)
               </p>
               <div className="actions" style={{ marginTop: 10 }}>
                 <button type="button" className="btn btn-coral" onClick={shareRescueCard}>

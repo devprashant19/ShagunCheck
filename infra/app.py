@@ -598,8 +598,10 @@ class Shagun(Stack):
         api_fn.add_environment("APPCONFIG_ENV", rules_env.ref)
         api_fn.add_environment("APPCONFIG_PROFILE", rules_prof.ref)
         api_fn.add_to_role_policy(iam.PolicyStatement(
-            actions=["appconfigdata:StartConfigurationSession", "appconfigdata:GetLatestConfiguration"],
-            resources=["*"],
+            actions=["appconfig:StartConfigurationSession", "appconfig:GetLatestConfiguration"],
+            resources=[
+                f"arn:aws:appconfig:{self.region}:{self.account}:application/{rules_app.ref}/environment/{rules_env.ref}/configuration/{rules_prof.ref}",
+            ],
         ))
 
         dashboard = cw.Dashboard(self, "Dashboard", dashboard_name=f"{self.stack_name}-ops")

@@ -71,7 +71,9 @@ def get_runtime_rules_config(force_refresh: bool = False) -> dict:
             return resolved
         elif cache_key in _APPCONFIG_CACHE:
             return _APPCONFIG_CACHE[cache_key][1]
-    except Exception:
+        print(f"[appconfig] empty configuration for {app}/{env}/{prof}", flush=True)
+    except Exception as exc:
+        print(f"[appconfig] fallback triggered for {app}/{env}/{prof}: {type(exc).__name__}: {exc}", flush=True)
         return fallback
     return fallback
 
