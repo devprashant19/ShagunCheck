@@ -44,7 +44,7 @@ export function useScrolled(px = 12): boolean {
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > px);
     on();
-    window.addEventListener("scroll", on, { pass: true } as AddEventListenerOptions);
+    window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, [px]);
   return scrolled;
@@ -54,25 +54,34 @@ export function useReveal(root: React.RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const nodes = Array.from(el.querySelectorAll<HTMLElement>(".reveal:not(.in)"));
-    if (!nodes.length) return;
-    if (typeof IntersectionObserver === "undefined" || reducedMotion()) {
-      nodes.forEach((n) => n.classList.add("in"));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
-    );
-    nodes.forEach((n) => io.observe(n));
-    return () => io.disconnect();
+    const noAnim = typeof IntersectionObserver === "undefined" || reducedMotion();
+    const io = noAnim
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add("in");
+                io?.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: "0px 0px -2% 0px", threshold: 0.01 }
+        );
+    const scan = () => {
+      const nodes = Array.from(el.querySelectorAll<HTMLElement>(".reveal:not(.in)"));
+      nodes.forEach((n) => {
+        if (noAnim) n.classList.add("in");
+        else io?.observe(n);
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io?.disconnect();
+    };
   }, [root]);
 }
 
