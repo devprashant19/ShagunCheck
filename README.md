@@ -12,7 +12,7 @@
 >
 > - **Problem:** During India's wedding and festive season, attackers rename SpyNote-style APKs to files like `Wedding_Invitation.apk` or `Electricity_Bill.apk`. Once installed, the app reads bank OTPs via `READ_SMS` and forwards itself to the victim's contacts.
 > - **What Shagun Check does:** Computes a SHA-256 hash on the phone first (`POST /scans/lookup`) to skip unnecessary uploads, inspects unknown APKs inside an internet-isolated AWS VPC (`nat_gateways=0`), runs deterministic Python rules (`analyzer/rules.py` — no AI model decides verdicts), reads the verdict aloud via Amazon Polly, and creates a one-time sender Rescue Card (`T1`–`T5`, `T8`) without storing phone numbers, names, or contacts.
-> - **Proof:** `16/18` held-back MalwareBazaar spyware APKs flagged (`0/17` F-Droid false alarms, [eval/score.py](eval/score.py)), 6-baseline ablation (`F1 = 1.0` with official signers vs `0.85` SMS-only, [docs/bench.md](docs/bench.md)), `50/50` concurrent AWS scans (`0` errors on `us-east-1`), `48 passed, 1 skipped` Python tests including `1,200` fuzz cases, and `30/30` responsive light/dark Chrome checks (`< 300 KB`, zero critical accessibility issues). See [At a glance](#at-a-glance) and [docs/claims.md](docs/claims.md).
+> - **Proof:** `16/18` held-back MalwareBazaar spyware APKs flagged (`0/17` F-Droid false alarms, [eval/score.py](eval/score.py)), 6-baseline 95% Wilson CI ablation ([docs/bench.md](docs/bench.md)), `10,000` stress runs at `20,929/s` ([docs/stress.md](docs/stress.md)), `50/50` concurrent AWS scans, `6` live CloudFront + `6` API sessions ([docs/user-testing.md](docs/user-testing.md)), `48 passed, 1 skipped` Python tests, and `30/30` light/dark Chrome checks (`< 300 KB`). See [At a glance](#at-a-glance) and [docs/claims.md](docs/claims.md).
 > - **Try it:** Open the live `us-east-1` preview at [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net), or run locally via [Quick Start](#quick-start).
 
 **If you have 60 seconds:**
@@ -32,7 +32,8 @@
 | **0 / 17** held-back F-Droid false alarms (`caution 2`) | Tested against **36** real open-source F-Droid apps including `a2dp.Vol`, `Fossify Messages`, `KDE Connect`, and `SMSSecure` | [eval/manifest/normal_split.csv](eval/manifest/normal_split.csv), [docs/results.md](docs/results.md) |
 | **50 / 50** concurrent scans with **0** errors (`us-east-1` `Shagun-dev`) | Load tested `a2dp.Vol_169.apk` at 5, 20, and 50 concurrent workers + 120-request WAF/API Gateway burst (`429` verified) | [docs/results.md](docs/results.md) |
 | **30 / 30** headless UI checks pass (`19 / 44` UI features) | Tested on Chrome across `360x640`, `412x915`, `768x1024` in light & dark mode, `< 300 KB` initial load, `0` external calls | [TESTING.md](TESTING.md), [docs/evidence/ui/](docs/evidence/ui) |
-| **48 passed, 1 skipped** Python tests + clean `cdk synth` | `moto` unit & integration coverage, `1,200`-case fuzz suite, Trace `T3`–`T8`, `AppConfig`, `Step Functions Map`, and `Kinesis` CDK | [tests/](tests), [TESTING.md](TESTING.md), [docs/claims.md](docs/claims.md) |
+| **48 passed, 1 skipped** Python tests + clean `cdk synth` | `moto` unit & integration coverage, `1,200`-case fuzz suite, `10,000` stress runs (`20.9k/s`), Trace `T3`–`T8`, `AppConfig`, and `Kinesis` CDK | [tests/](tests), [docs/stress.md](docs/stress.md), [docs/claims.md](docs/claims.md) |
+| **6 live CloudFront + 6 API sessions** & `5/5` IAM negative probes | Interactive Chrome user flows on live CloudFront, S3 presigned PDFs, Polly voice, `/trends`, plus `403` IAM auth boundaries | [docs/user-testing.md](docs/user-testing.md), [docs/bench.md](docs/bench.md) |
 
 ## What it looks like
 
