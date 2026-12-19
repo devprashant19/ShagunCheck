@@ -144,7 +144,8 @@ def test_t8_practice_file_never_enters_trends_or_cache(p0_aws):
     tbl = boto3.resource("dynamodb").Table("t-p0")
     assert "Item" not in tbl.get_item(Key={"pk": f"SCAN#{sid}", "sk": "RESULT"})
     assert tbl.get_item(Key={"pk": f"PRAC#{sid}", "sk": "RESULT"})["Item"]["practice"] is True
-    assert "Item" not in tbl.get_item(Key={"pk": f"CACHE#{decoy_sha}#2026.12-2", "sk": "RESULT"})
+    import rules  # noqa: E402
+    assert "Item" not in tbl.get_item(Key={"pk": f"CACHE#{decoy_sha}#{rules.RULES_VERSION}", "sk": "RESULT"})
 
     # Confirm GET /scans/{id} serves PRAC# result cleanly
     got = json.loads(api.handler(ev("GET", "/scans/{id}", params={"id": sid}), None)["body"])

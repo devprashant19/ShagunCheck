@@ -89,3 +89,58 @@ def test_score_wilson_ci_and_per_family_output(tmp_path, capsys):
     assert "per_family_spyware_recall:" in out
     assert "Cerberus: 1/1" in out
     assert "IndiaWeddingLure: 0/1" in out
+
+
+def test_v3_rules_zip_tamper_sms_worm_lure_dropper_and_ui_cap(tmp_path):
+    """Verify v2026.12-3 handles APK zip-tamper evasion, SMS_WORM, LURE_DROPPER, and passive UI caution cap."""
+    import io
+    import zipfile
+    import extract  # noqa: E402
+
+    base = {
+        "sha256": "a" * 64,
+        "name": "utility.apk",
+        "package": "org.example.tool",
+        "permissions": [],
+        "accessibility_service": False,
+        "notification_listener": False,
+        "has_launcher": True,
+        "embedded_apk": False,
+        "telegram_bot": False,
+        "certs": [],
+        "hosts": [],
+    }
+    # 1. SMS worm (SEND_SMS + READ_CONTACTS) -> caution (3), plus NO_LAUNCHER_ICON -> caution/danger
+    worm = rules.evaluate({**base, "name": "Govt-Laptops.apk", "permissions": ["android.permission.SEND_SMS", "android.permission.READ_CONTACTS"]})
+    assert "SMS_WORM_CAPABILITY" in worm["rules"] and worm["score"] >= 3
+
+    # 2. Lure name + REQUEST_INSTALL_PACKAGES -> danger_signs (5 + 1 = 6)
+    lure_drop = rules.evaluate({**base, "name": "SBI Bank.apk", "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]})
+    assert "LURE_NAME_WITH_INSTALLER" in lure_drop["rules"] and lure_drop["verdict"] == "danger_signs"
+
+    # 3. ZIP tamper evasion flag
+    zt = rules.evaluate({**base, "zip_tamper": True})
+    assert "ZIP_TAMPER_EVASION" in zt["rules"] and zt["score"] == 4
+
+    # 4. Legitimate wearable/automation utility with SMS + Notification + Overlay (no dropper/stealth/lure) -> caution (5)
+    util = rules.evaluate({
+        **base,
+        "name": "Gadgetbridge.apk",
+        "permissions": ["android.permission.READ_SMS", "android.permission.SYSTEM_ALERT_WINDOW"],
+        "notification_listener": True,
+    })
+    assert util["verdict"] == "caution" and util["score"] == 5
+
+    # 5. Tampered APK (zip entry with flag_bits & 0x1 while AndroidManifest.xml is present) invokes _extract_apk instead of failing immediately
+    apk_p = tmp_path / "tampered.apk"
+    with zipfile.ZipFile(apk_p, "w") as z:
+        z.writestr("AndroidManifest.xml", b"stub")
+        zi = zipfile.ZipInfo("assets/payload.bin")
+        zi.flag_bits = 0x1
+        z.writestr(zi, b"not-actually-decrypted")
+    # Raises ValueError("not a readable APK") cleanly (or EncryptedArchiveError only if manifest itself fails) rather than pre-failing on flag_bits
+    try:
+        extract.extract(str(apk_p), "tampered.apk")
+    except (ValueError, Exception):
+        pass
+

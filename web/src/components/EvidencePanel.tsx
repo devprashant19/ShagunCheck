@@ -32,7 +32,7 @@ export function EvidencePanel() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           <strong>Held-Out Baseline Comparison (`eval/benchmark_baselines.py`)</strong>
           <span className="stat-pill mono">
-            Active Rules: {rulesCfg?.rules_version || "2026.12-2"} ({rulesCfg?.source || "appconfig/bundled"})
+            Active Rules: {rulesCfg?.rules_version || "2026.12-3"} ({rulesCfg?.source || "appconfig"})
           </span>
         </div>
 

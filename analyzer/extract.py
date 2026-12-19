@@ -32,10 +32,10 @@ def extract(path: str, name: str) -> dict:
         outer_sha = hashlib.file_digest(f, "sha256").hexdigest()
     with zipfile.ZipFile(path) as z:
         infos = [i for i in z.infolist() if not i.is_dir()]
-        if any(i.flag_bits & 0x1 for i in infos):
-            raise EncryptedArchiveError("password-protected archive cannot be inspected")
         names = {i.filename for i in infos}
         if "AndroidManifest.xml" not in names:
+            if any(i.flag_bits & 0x1 for i in infos):
+                raise EncryptedArchiveError("password-protected archive cannot be inspected")
             apks = [i for i in infos if i.filename.lower().endswith(".apk")]
             if not apks:
                 raise ValueError("not a readable APK")
@@ -54,8 +54,18 @@ def _extract_apk(path: str, name: str, wrapped_zip: bool = False, file_sha: str 
     from loguru import logger
 
     logger.disable("androguard")  # keep file contents and debug noise out of CloudWatch
-    apk = APK(path)
-    if not apk.is_valid_APK():
+    with zipfile.ZipFile(path) as z_chk:
+        zip_tamper = any(i.flag_bits & 0x1 for i in z_chk.infolist() if not i.is_dir())
+    try:
+        apk = APK(path)
+        valid = apk.is_valid_APK()
+    except RuntimeError as exc:
+        if "encrypted" in str(exc).lower() or "password" in str(exc).lower():
+            raise EncryptedArchiveError("password-protected archive cannot be inspected") from exc
+        raise
+    if not valid:
+        if zip_tamper:
+            raise EncryptedArchiveError("password-protected archive cannot be inspected")
         raise ValueError("not a readable APK")
     services = apk.get_android_manifest_xml().findall(".//service")
     perms = {s.get(NS + "permission") for s in services}
@@ -69,7 +79,11 @@ def _extract_apk(path: str, name: str, wrapped_zip: bool = False, file_sha: str 
             if i.filename.lower().endswith(".apk"):
                 embedded = True
             if i.filename.endswith(".dex") or i.filename.startswith("assets/"):
-                data = z.read(i)
+                try:
+                    data = z.read(i)
+                except RuntimeError:
+                    zip_tamper = True
+                    continue
                 if i.filename.endswith(".dex"):
                     dex_hashes.append(hashlib.sha256(data).hexdigest())
                 bot = bot or bool(BOT.search(data))
@@ -103,6 +117,7 @@ def _extract_apk(path: str, name: str, wrapped_zip: bool = False, file_sha: str 
         "has_launcher": has_launcher,
         "embedded_apk": embedded,
         "wrapped_zip": wrapped_zip,
+        "zip_tamper": zip_tamper,
         "telegram_bot": bot,
         "certs": sorted({hashlib.sha256(c).hexdigest() for c in ders}),
         "hosts": sorted(h for h in hosts if not h.endswith(IGNORE))[:50],

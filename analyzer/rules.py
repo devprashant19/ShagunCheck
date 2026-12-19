@@ -5,7 +5,7 @@ import re
 import time
 from official_signers import check_official_signer, detect_lookalike_package
 
-RULES_VERSION = "2026.12-2"
+RULES_VERSION = "2026.12-3"
 _APPCONFIG_CACHE: dict[str, tuple[float, dict]] = {}
 LURE = re.compile(r"(wedding|invit|shaadi|shadi|vivah|marriage|challan|parivah|parivh|rto|kisan|kyc|reward|courier|bill|sbl|sbi)", re.I)
 SMS = {"android.permission.READ_SMS", "android.permission.RECEIVE_SMS"}
@@ -20,10 +20,13 @@ RULES = [  # id, points, test
     ("NO_LAUNCHER_ICON", 2, lambda f: not f["has_launcher"]),
     ("EMBEDDED_APK", 2, lambda f: f["embedded_apk"]),
     ("ZIP_WRAPPED_APK", 3, lambda f: bool(f.get("wrapped_zip"))),
+    ("ZIP_TAMPER_EVASION", 4, lambda f: bool(f.get("zip_tamper"))),
     ("TELEGRAM_BOT", 3, lambda f: f["telegram_bot"]),
     ("CAN_INSTALL_APPS", 1, lambda f: INSTALL in f["permissions"]),
     ("SCREEN_OVERLAY", 2, lambda f: OVERLAY in f["permissions"]),
     ("STAGED_DROPPER", 3, lambda f: f["embedded_apk"] and INSTALL in f["permissions"]),
+    ("SMS_WORM_CAPABILITY", 3, lambda f: "android.permission.SEND_SMS" in f["permissions"] and ("android.permission.READ_CONTACTS" in f["permissions"] or "android.permission.READ_PHONE_STATE" in f["permissions"])),
+    ("LURE_NAME_WITH_INSTALLER", 5, lambda f: bool(LURE.search(f.get("name", ""))) and INSTALL in f["permissions"]),
     ("FAKE_OFFICIAL_SIGNER", 6, lambda f: f.get("_official_signer_verified") is False),
     ("LOOKALIKE_PACKAGE", 6, lambda f: bool(f.get("_lookalike_target"))),
 ]
@@ -88,7 +91,30 @@ def evaluate(facts: dict, signers: dict | None = None) -> dict:
         "_lookalike_target": lookalike_info.get("lookalike_target"),
     }
     fired = [(i, p) for i, p, test in RULES if test(enriched)]
+    fired_ids = {i for i, _ in fired}
     score = sum(p for _, p in fired)
+    # Legitimate wearable/automation/spam-blocker apps commonly request Notification + Overlay together;
+    # avoid double-counting that pair into danger_signs unless stealth, dropper, lure, C2, or dual SMS+Acc is present.
+    elevating = {
+        "NO_LAUNCHER_ICON",
+        "EMBEDDED_APK",
+        "ZIP_WRAPPED_APK",
+        "ZIP_TAMPER_EVASION",
+        "TELEGRAM_BOT",
+        "CAN_INSTALL_APPS",
+        "STAGED_DROPPER",
+        "LURE_NAME_WITH_SMS",
+        "LURE_NAME_WITH_INSTALLER",
+        "SMS_WORM_CAPABILITY",
+        "FAKE_OFFICIAL_SIGNER",
+        "LOOKALIKE_PACKAGE",
+    }
+    if (
+        {"NOTIFICATION_LISTENER", "SCREEN_OVERLAY"} <= fired_ids
+        and not (fired_ids & elevating)
+        and not ({"SMS_ACCESS", "ACCESSIBILITY_SERVICE"} <= fired_ids)
+    ):
+        score = max(0, score - 2)
     if score >= cfg["danger_threshold"]:
         verdict = "danger_signs"
     elif score >= cfg["caution_threshold"]:

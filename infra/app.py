@@ -578,7 +578,7 @@ class Shagun(Stack):
             application_id=rules_app.ref,
             configuration_profile_id=rules_prof.ref,
             content_type="application/json",
-            content=json.dumps({"rules_version": "2026.12-2", "caution_threshold": 3, "danger_threshold": 6, "rollback_on_alarm": True}),
+            content=json.dumps({"rules_version": "2026.12-3", "caution_threshold": 3, "danger_threshold": 6, "rollback_on_alarm": True}),
         )
         rules_strat = appconfig.CfnDeploymentStrategy(
             self, "RulesImmediateStrategy",

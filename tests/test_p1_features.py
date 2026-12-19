@@ -362,7 +362,7 @@ def test_f44_appconfig_rules_load_and_rollback_fallback(monkeypatch):
             return {"Configuration": io.BytesIO(self.payload or b""), "NextPollConfigurationToken": "tok-2"}
 
     # 1. Deployed AppConfig config updates version label
-    cfg_bytes = json.dumps({"rules_version": "2026.12-3", "caution_threshold": 3, "danger_threshold": 6}).encode()
+    cfg_bytes = json.dumps({"rules_version": "2026.12-4", "caution_threshold": 3, "danger_threshold": 6}).encode()
     monkeypatch.setattr("boto3.client", lambda svc: FakeAppConfigData(cfg_bytes) if svc == "appconfigdata" else None)
     ev = rules.evaluate(
         {
@@ -377,9 +377,9 @@ def test_f44_appconfig_rules_load_and_rollback_fallback(monkeypatch):
             "certs": [],
         }
     )
-    assert ev["rules_version"] == "2026.12-3" and ev["rules_source"] == "appconfig"
+    assert ev["rules_version"] == "2026.12-4" and ev["rules_source"] == "appconfig"
 
-    # 2. On AppConfig failure / rollback error -> safely returns bundled 2026.12-2 fallback
+    # 2. On AppConfig failure / rollback error -> safely returns bundled RULES_VERSION fallback
     rules._APPCONFIG_CACHE.clear()
     monkeypatch.setattr("boto3.client", lambda svc: FakeAppConfigData(None, fail=True) if svc == "appconfigdata" else None)
     rb = rules.get_runtime_rules_config(force_refresh=True)
