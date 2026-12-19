@@ -19,9 +19,7 @@ export function App() {
   const navRef = useRef<HTMLElement | null>(null);
   const apkRef = useRef<ApkStudioHandle | null>(null);
   const scrolled = useScrolled(16);
-  const [theme, setTheme] = useState<"cream" | "night">(() =>
-    typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "night" : "cream"
-  );
+  const [theme, setTheme] = useState<"cream" | "night">("cream");
   const [activeNav, setActiveNav] = useState("check");
   const [scanning, setScanning] = useState(false);
   const [tourIdx, setTourIdx] = useState<number | null>(null);
@@ -40,7 +38,7 @@ export function App() {
   useEffect(() => {
     const revealAll = () => setShowSecondary(true);
     window.addEventListener("scroll", revealAll, { passive: true, once: true });
-    const t = window.setTimeout(revealAll, 1500);
+    const t = window.setTimeout(revealAll, 4500);
     return () => {
       window.removeEventListener("scroll", revealAll);
       window.clearTimeout(t);
@@ -241,7 +239,7 @@ export function App() {
               जाँचो, फिर भरोसा करो — <em>Check any forwarded APK, link or QR</em> before trusting it.
             </h1>
             <p className="lede">
-              When a fake wedding card <code className="mono">.apk</code>, electricity cutoff notice, or UPI trap lands in WhatsApp, Shagun Check inspects it inside an air-gapped AWS vault, speaks Hindi audio via Polly, and guides families in the first hour.
+              When a fake wedding card <code className="mono">.apk</code>, electricity cutoff notice, or UPI trap lands in WhatsApp, Shagun Check inspects it inside an internet-isolated AWS VPC, speaks Hindi audio via Polly, and guides families in the first hour.
             </p>
             <div className="actions">
               <button type="button" className="btn btn-primary" onClick={() => scrollTo("check", "check")}>
@@ -257,27 +255,27 @@ export function App() {
             <div className="grid-3 hero-kpis" style={{ marginTop: 18, gap: 10 }}>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
                 <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>16 / 18</div>
-                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Test Spyware Flagged</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Held-Back Spyware (+2 Caution)</div>
               </div>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
                 <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>0 / 17</div>
-                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Normal False Alarms</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>F-Droid False Alarms (2 Caution)</div>
               </div>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
                 <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>nat = 0</div>
-                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Air-Gapped AWS Vault</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Internet-Isolated VPC</div>
               </div>
             </div>
           </div>
 
           <div className="hero-collage">
             <div className="hero-art-box">
-              <img src="/illustrations/hero-family-shield.webp" alt="Indian grandmother and family member using Shagun Check shield to block fake wedding APK invitations" />
+              <img src="/illustrations/hero-family-shield.webp" alt="Indian grandmother and family member using Shagun Check shield to inspect suspicious wedding APK invitations" />
               <span className="illus-badge" style={{ top: 12, left: 12 }}>
-                <span className="pulse-dot" /> Real Family Protection
+                <span className="pulse-dot" /> Hash-First Check
               </span>
               <span className="illus-badge b2" style={{ bottom: 12, right: 12 }}>
-                Fake Wedding Cards Blocked
+                Invite &amp; KYC APK Check
               </span>
             </div>
 
@@ -291,7 +289,7 @@ export function App() {
               <div className="story-ticker">
                 <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>Deterministic Verdict · No Model Decides · 2026.12-2</div>
                 <div className="mono" style={{ fontSize: "0.78rem", color: "var(--dim)", marginTop: 2 }}>
-                  50/50 AWS concurrent load verified · Offline PWA ready
+                  50/50 AWS load (p50 21s–67s) · us-east-1 preview · Offline PWA
                 </div>
               </div>
             </div>

@@ -1,8 +1,9 @@
 # Live User Session Testing & Data Storage Map
 
-To validate the live UI and AWS backend across real phone tryouts and end-to-end flows, this document records both:
+To validate the live UI and AWS backend across real mobile tryouts and end-to-end flows, this document records both:
 1. **Mobile family & elder tryouts (7 mobile testers total):** Evaluated `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones across **4 elder testers** (Round 1) and **3 additional relative mobile testers** after the responsive mobile UI update (Round 2, Dec 19, 2026) — **0% personal telemetry or contact data collected** (privacy-by-design guarantee; only anonymous aggregate trend buckets in `GET /trends`).
-2. **6 automated interactive Chrome sessions (`1280x800` desktop & `412x915` mobile viewport)** on the live CloudFront distribution (`https://d2rf4tp7cykcva.cloudfront.net`), alongside **6 live end-to-end AWS API operator runs** and **5 live IAM/validation negative probes**.
+2. **6 automated interactive Chrome sessions (`1280x800` desktop & `412x915` mobile viewport)** on `https://d2rf4tp7cykcva.cloudfront.net`, alongside **6 live end-to-end AWS API runs** and **5 live IAM/validation negative probes**.
+   *(Live Trace chain demo flows run on the `practice=true` decoy file rather than wild campaign forwarding chains.)*
 
 - **Live Chrome session receipts (6 flows):** [live-user-sessions-6x.json](aws-evidence/live-user-sessions-6x.json)
 - **Live API end-to-end runs (6 cases):** [live-runs-6x.json](aws-evidence/live-runs-6x.json)
@@ -24,7 +25,8 @@ To validate the live UI and AWS backend across real phone tryouts and end-to-end
   - **Mobile Test 3 (Scam Message, Link Warning, Polly Voice & 1930 Rescue Card):** Tested **Scam Message Paste**, **Link Warning**, **Amazon Polly read-aloud voice**, and the **`1930` Rescue Card** end-to-end on mobile.
 - **Consolidated General Observations:**
   - **Strengths:** Non-technical elderly and family testers do not care about or understand backend stacks, so straightforward navigation mattered most—all three testers found the UI simplistic, clear to operate, and smooth across all features tested.
-  - **Observed Friction / Learning Insight:** Some civic recovery elements—specifically the **`1930` Rescue Card**—were not self-explanatory at first glance to users unfamiliar with the `1930` workflow and required a brief explanation of what the card is for.
+  - **Observed Friction & Mitigations:** Domain-specific recovery items—specifically the **`1930` Rescue Card**—were unfamiliar at first glance and needed a brief explanation. Additionally, uncached Step Functions APK scans (`21.47s` p50 at 5 concurrent users, `149.47s` p95 at 50) are slow for anxious elders, which is why local browser SHA-256 hash lookup (`POST /scans/lookup`) and instant offline `1930` guidance are placed first.
+- **Region Note:** Live AWS runs in **`us-east-1`** because this account's `ap-south-1` quotas limit Lambda concurrency to `10` and Bedrock Haiku 4.5 to `0`; CDK templates deploy cleanly to `ap-south-1` once quotas rise.
 
 ## 2. 6 Live CloudFront + AWS Interactive Verification Sessions
 

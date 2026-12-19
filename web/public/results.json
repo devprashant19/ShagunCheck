@@ -24,8 +24,9 @@
     "normal_total": 17
   },
   "limits": [
-    "Mostly one family (SpyNote / SpyMax from MalwareBazaar).",
-    "Possible near-copies within certificate clusters despite cross-split isolation.",
-    "Not a statistical measure of Indian wedding scams in the wild."
+    "Mostly one family (SpyNote / SpyMax from MalwareBazaar with no wedding-invite filenames).",
+    "Normal test apps are 36 open-source F-Droid apps (no mainstream or banking apps); 2/17 held-back normal apps received caution.",
+    "Official-signer rules landed alongside regroup.csv; headline held-back score is 16/18 detected (+2 caution) and 0/17 false alarms.",
+    "Possible near-copies within certificate clusters despite cross-split isolation; not a population survey of Indian wedding scams."
   ]
 }

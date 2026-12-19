@@ -137,10 +137,10 @@ export function LoadLatencyChart() {
   return (
     <div className="chart-card">
       <div className="chart-head">
-        <h4>Live AWS Load Latency (0 Errors Across 75 Scans)</h4>
+        <h4>Cold-Scan AWS Latency (Mitigated via Local Hash Lookup)</h4>
         <div className="chart-legend">
-          <span><i style={{ background: "var(--deep)" }} /> p50 Latency</span>
-          <span><i style={{ background: "var(--amber)" }} /> p95 Latency</span>
+          <span><i style={{ background: "var(--deep)" }} /> p50 (21.5s–67.2s)</span>
+          <span><i style={{ background: "var(--amber)" }} /> p95 (up to 149.5s)</span>
         </div>
       </div>
       <svg viewBox="0 0 460 220" width="100%" role="img" aria-label="Load test latency chart for 5, 20, and 50 concurrent APK uploads">

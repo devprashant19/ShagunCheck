@@ -50,18 +50,18 @@ export function AwsShowcase() {
           </span>
           <h2 className="section-title">Measured on 140 real APKs &amp; 75 live AWS load scans</h2>
           <p className="lede">
-            Certificate-clustered SpyNote/SpyMax samples (MalwareBazaar) and real F-Droid normal apps including SMS/notification readers — frozen before testing.
+            Certificate-clustered SpyNote/SpyMax samples (MalwareBazaar, no wedding-invite filenames) and 36 open-source F-Droid normal apps (no mainstream or banking apps) — frozen before scoring.
           </p>
         </div>
 
         <div className="grid-4">
           <div className="metric-tile">
             <div className="n mono">{acc?.test.spyware_detected ?? 16} / {acc?.test.spyware_total ?? 18}</div>
-            <div className="l">Held-back spyware Danger (+2 Caution = 18/18 flagged)</div>
+            <div className="l">Held-back SpyNote/SpyMax Danger (+2 caution)</div>
           </div>
           <div className="metric-tile">
             <div className="n mono">{acc?.test.normal_false_alarms ?? 0} / {acc?.test.normal_total ?? 17}</div>
-            <div className="l">Normal F-Droid false alarms (+2 caution)</div>
+            <div className="l">Open-source F-Droid false alarms (2/17 caution)</div>
           </div>
           <div className="metric-tile">
             <div className="n mono">{acc?.dataset.certificate_clusters ?? 27}</div>
@@ -85,7 +85,7 @@ export function AwsShowcase() {
             <h3 style={{ fontSize: "1.1rem", marginBottom: 10 }}>Family Protection Diagram</h3>
             <ParentStorySvg />
             <p style={{ fontSize: "0.86rem", color: "var(--dim)", marginTop: 10 }}>
-              Limits: mostly SpyNote/SpyMax; not a population survey of wild wedding scams. See <a href="/accuracy.html">accuracy.html</a>.
+              Limits: SpyNote/SpyMax only (no wedding-invite names); 36 F-Droid normal apps (no mainstream/banking apps); not a wild survey. See <a href="/accuracy.html">accuracy.html</a>.
             </p>
           </div>
 
@@ -122,18 +122,18 @@ export function AwsShowcase() {
       <section id="aws" className="section reveal">
         <div className="section-head">
           <span className="eyebrow">
-            <Server size={14} /> Built End-to-End on AWS (<code className="mono">{window.AWS_REGION || "ap-south-1"}</code>)
+            <Server size={14} /> Built End-to-End on AWS (<code className="mono">{window.AWS_REGION || "us-east-1"}</code> preview · ap-south-1 quota-blocked)
           </span>
           <h2 className="section-title">Visual AWS Isolation &amp; Governance Blueprint</h2>
           <p className="lede">
-            Every security boundary is mechanical infrastructure — zero NAT Gateways, deterministic rules (<code className="mono">analyzer/rules.py</code>), and Cedar Gateway policy enforcement.
+            Every security boundary is mechanical infrastructure — zero NAT Gateways, deterministic rules (<code className="mono">analyzer/rules.py</code>), and Cedar Gateway enforcement. Preview runs in <code className="mono">us-east-1</code> because this account limits <code className="mono">ap-south-1</code> to 10 Lambda concurrency and 0 Bedrock Haiku 4.5 quota.
           </p>
         </div>
 
         <div className="grid-2" style={{ marginBottom: 20, alignItems: "stretch" }}>
           <div className="illus-frame">
-            <img src="/illustrations/aws-vault-recovery.webp" loading="lazy" alt="Isolated deep-teal AWS inspection vault separated from external network waves by an air-gap barrier" style={{ height: "100%" }} />
-            <span className="illus-badge" style={{ top: 14, left: 14 }}>Air-Gapped VPC (nat_gateways = 0)</span>
+            <img src="/illustrations/aws-vault-recovery.webp" loading="lazy" alt="Internet-isolated deep-teal AWS inspection VPC separated from external network waves" style={{ height: "100%" }} />
+            <span className="illus-badge" style={{ top: 14, left: 14 }}>Internet-Isolated VPC (nat_gateways = 0)</span>
             <span className="illus-badge b2" style={{ bottom: 14, left: 14 }}>S3 + DynamoDB Endpoints Only</span>
             <span className="illus-badge b3" style={{ bottom: 14, right: 14 }}>Beacon 1930 Recovery</span>
           </div>

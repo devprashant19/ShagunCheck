@@ -4,7 +4,7 @@
 |---|---|---|
 | Serverless static edge & offline PWA | Private S3 + CloudFront (OAC, HTTPS redirect) + Service Worker (`sw.js`) | Deployed in `us-east-1` |
 | Public abuse & burst protection | Regional AWS WAFv2 + API Gateway throttling (`429` burst verified) + SQS + DLQ | Deployed & verified |
-| Air-gapped APK & repack analysis | Container Lambda in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DDB Endpoints) | Deployed & verified |
+| Internet-isolated APK & repack analysis | Container Lambda in `PRIVATE_ISOLATED` VPC (`nat_gateways=0`, S3 & DDB Endpoints) | Deployed & verified (`us-east-1`) |
 | Second malware signal | GuardDuty Malware Protection for S3 (`CfnMalwareProtectionPlan`) + SFN polling | Deployed & verified |
 | Single-table DynamoDB & caching | 24h scan/cache TTL, `SIGNER#`, `IND#`, `DRAFT#`, `HELPER#`, `COMMUNITY#ALL`, `TR#`, `TREND#ALL` | Deployed & verified |
 | Operator-only sample pipeline | Secrets Manager + `SampleIngest` Lambda -> private `Samples` S3 (`develop`/`test` + S3 key prefix `eval/features/*.json`) | Deployed & verified |

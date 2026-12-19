@@ -6,8 +6,7 @@ const BASELINE_ROWS = [
   { name: "Lure filename regex only", det: "2 / 18", fa: "1 / 17", f1: "0.1905" },
   { name: "SMS permission only", det: "14 / 18", fa: "1 / 17", f1: "0.8485" },
   { name: "Permission count (>= 12)", det: "16 / 18", fa: "6 / 17", f1: "0.8000" },
-  { name: "Frozen results.csv baseline (2026.12-2)", det: "16 / 18", fa: "0 / 17", f1: "0.9412" },
-  { name: "Shagun Check + official signers (re-eval)", det: "18 / 18", fa: "0 / 17", f1: "1.0000" }
+  { name: "Shagun Check frozen baseline (2026.12-2)", det: "16 / 18 (+2 caution)", fa: "0 / 17 (2 caution)", f1: "0.9412" }
 ];
 
 export function EvidencePanel() {
@@ -25,7 +24,7 @@ export function EvidencePanel() {
         </span>
         <h2 className="section-title">Why multi-signal deterministic rules beat naive checks</h2>
         <p className="lede">
-          Measured in memory across extracted features of 35 held-out test APKs (`18` SpyNote/SpyMax, `17` normal F-Droid apps) plus `1,200` seeded fuzz inputs.
+          Measured across 35 held-out APKs (18 SpyNote/SpyMax without wedding-invite names; 17 open-source F-Droid apps with no mainstream or banking apps). Headline score is 16/18 detected (+2 caution) and 0/17 false alarms (2/17 caution); official-signer rules arrived alongside regroup.csv so 18/18 re-evaluation and 10-seed bootstrap scores on n=35 are excluded from held-back claims.
         </p>
       </div>
 

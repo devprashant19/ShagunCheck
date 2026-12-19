@@ -30,7 +30,7 @@ export function ParentStorySvg() {
 
 export function AirGappedVpcSvg() {
   return (
-    <svg viewBox="0 0 680 230" width="100%" fill="none" role="img" aria-label="AWS air-gapped isolated VPC architecture with zero NAT gateway">
+    <svg viewBox="0 0 680 230" width="100%" fill="none" role="img" aria-label="AWS internet-isolated VPC architecture with zero NAT gateway">
       <rect width="680" height="230" rx="18" fill="var(--raised)" stroke="var(--line)" />
 
       {/* CloudFront & WAF */}

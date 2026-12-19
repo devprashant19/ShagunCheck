@@ -239,7 +239,7 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
           </span>
           <h2 className="section-title">Check an APK before you tap Install / इंस्टॉल करने से पहले जाँचें</h2>
           <p className="lede">
-            Select a downloaded <code className="mono">.apk</code> from WhatsApp or Downloads. Known SHA-256 hashes resolve locally without uploading; unknown files go to an air-gapped AWS VPC.
+            Select a downloaded <code className="mono">.apk</code> from WhatsApp or Downloads. Known SHA-256 hashes resolve locally without uploading; first-time uploads run inside an internet-isolated AWS VPC (~21s p50 at low load, 65s–149s under concurrent load — instant offline 1930 guidance stays available while scanning).
           </p>
         </div>
         <button
