@@ -64,6 +64,8 @@ def _analyze_sample_zip(event):
 def analyze(event, _ctx):
     if event.get("mode") == "sample_zip":
         return _analyze_sample_zip(event)
+    if os.environ.get("FORCE_FAULT") == "1" or event.get("force_fault"):
+        raise RuntimeError("injected fault: forced analyzer failure")
     from extract import extract
 
     tmp_dir = "/tmp" if os.path.isdir("/tmp") else tempfile.gettempdir()
