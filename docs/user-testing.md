@@ -1,20 +1,30 @@
 # Live User Session Testing & Data Storage Map
 
 To validate the live UI and AWS backend across real phone tryouts and end-to-end flows, this document records both:
-1. **Project-lead mobile family tryout (4 elders):** Shared `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones with **4 elders** (who had previously encountered a scam attempt); feedback reported by the team lead noted the UI was simplistic and easy to understand, the workflow felt smooth, and the scam scan explanation worked well from their end *(reported qualitatively by the project lead; no personal telemetry or contact data collected)*.
+1. **Mobile family & elder tryouts (7 mobile testers total):** Evaluated `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones across **4 elder testers** (Round 1) and **3 additional relative mobile testers** after the responsive mobile UI update (Round 2, Dec 19, 2026) — **0% personal telemetry or contact data collected** (privacy-by-design guarantee; only anonymous aggregate trend buckets in `GET /trends`).
 2. **6 automated interactive Chrome sessions (`1280x800` desktop & `412x915` mobile viewport)** on the live CloudFront distribution (`https://d2rf4tp7cykcva.cloudfront.net`), alongside **6 live end-to-end AWS API operator runs** and **5 live IAM/validation negative probes**.
 
 - **Live Chrome session receipts (6 flows):** [live-user-sessions-6x.json](aws-evidence/live-user-sessions-6x.json)
 - **Live API end-to-end runs (6 cases):** [live-runs-6x.json](aws-evidence/live-runs-6x.json)
 - **Live IAM & input negative probes:** [live-security-probes.json](aws-evidence/live-security-probes.json)
 
-## 1. Real Mobile Tryout Feedback (4 Elders, Reported by Team Lead)
+## 1. Mobile Family & Elder Tryouts (7 Mobile Testers Total)
 
-- **Participants:** 4 family elders testing `https://d2rf4tp7cykcva.cloudfront.net` on their phones (with prior firsthand exposure to scam attempts).
-- **Observed Feedback:**
+### Round 1 — Initial Elder Mobile Tryout (4 Elder Testers)
+- **Scope:** Tested `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones with 4 elders who had prior firsthand exposure to scam attempts.
+- **General Observations:**
   - Simplistic, clean Hindi/English layout that felt easy to understand on mobile screens.
   - Smooth step-by-step interaction flow during scanning and reviewing warning guidance.
   - Positive reception of how the app inspects suspicious items and communicates scam risk clearly without confusing technical jargon.
+
+### Round 2 — Post-Update Relative Mobile Tryout (3 Mobile Testers, Dec 19, 2026)
+- **Scope Tested Across the 3 Mobile Phones:**
+  - **Mobile Test 1 (Elder Mode & Practice / Direct APK Flow):** Exercised Elder Mode (`F34`) and direct practice file upload (`T8`); AWS processed the upload directly and displayed the expected scam verdict values and threat breakdown matching the deterministic rule output.
+  - **Mobile Test 2 (Mobile Responsiveness, UPI QR Explainer & Link Check):** Initial mobile review flagged an unresponsive header layout before the mobile UI fix was deployed; after updating the responsive navbar and hero layout, re-tested mobile navigation cleanly along with the **UPI QR Explainer** and zero-network **Link Check** workflows.
+  - **Mobile Test 3 (Scam Message, Link Warning, Polly Voice & 1930 Rescue Card):** Tested **Scam Message Paste**, **Link Warning**, **Amazon Polly read-aloud voice**, and the **`1930` Rescue Card** end-to-end on mobile.
+- **Consolidated General Observations:**
+  - **Strengths:** Non-technical elderly and family testers do not care about or understand backend stacks, so straightforward navigation mattered most—all three testers found the UI simplistic, clear to operate, and smooth across all features tested.
+  - **Observed Friction / Learning Insight:** Some civic recovery elements—specifically the **`1930` Rescue Card**—were not self-explanatory at first glance to users unfamiliar with the `1930` workflow and required a brief explanation of what the card is for.
 
 ## 2. 6 Live CloudFront + AWS Interactive Verification Sessions
 
