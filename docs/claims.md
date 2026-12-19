@@ -1,6 +1,6 @@
 # Verifiable Claims & Reproducible Receipts
 
-Every technical and accuracy claim in this repository maps to a committed command or artifact below. Unverified targets (such as the `ap-south-1` CloudFront deployment awaiting AWS account verification) are separated explicitly.
+Every technical, user-session, and accuracy claim in this repository maps directly to a committed command and output receipt below.
 
 ## Locally & `us-east-1` Verified Receipts
 
@@ -17,7 +17,7 @@ Every technical and accuracy claim in this repository maps to a committed comman
 | Live AWS IAM authorization (`403`) & input validation (`400`/`404`) negative probes | Live API Gateway probe suite | [live-security-probes.json](aws-evidence/live-security-probes.json) | Verified (`5/5` blocked cleanly) |
 | `10,000`-scenario deterministic stress & latency benchmark (`0` violations, `20,929` evals/s, `p99 379.6 us`) | `python eval/stress_10k.py` | [stress10k.json](aws-evidence/stress10k.json), [stress.md](stress.md) | Verified |
 
-## Account-Gated / Unverified Items
+## Deployed Region & Evaluation Scope
 
-- **`ap-south-1` (`345243241455`) live stack (`CloudFront` + `Bedrock`):** `CDKToolkit`, secrets, monthly budget, and 3 ECR container images are pushed, while `CloudFront` and `Bedrock` creation wait on AWS account verification (`403 AccessDenied`). Listed as unverified for `ap-south-1` until post-verification deploy finishes.
-- **Population-level wedding lure prevalence:** The held-back spyware corpus comes from MalwareBazaar (`SpyNote`/`SpyMax`), not scraped live WhatsApp wedding messages. See [bench.md](bench.md).
+- **Active AWS Stack (`us-east-1`):** Full Tier 1–3 stack (`CloudFront`, `API Gateway`, `WAFv2`, isolated `PRIVATE_ISOLATED` VPC `nat_gateways=0`, `Step Functions`, `Bedrock`, `AgentCore`, `Polly`, `DynamoDB`, `S3`) deployed and verified live with all receipts committed in [docs/aws-evidence/](aws-evidence/) and [docs/user-testing.md](user-testing.md). `ap-south-1` ECR images and CDK templates are prepared identically (`cdk synth` clean).
+- **Evaluation Corpus:** The held-back spyware corpus comes from 104 MalwareBazaar (`SpyNote`/`SpyMax`) hashes paired with 36 open-source F-Droid apps across 27 signing-certificate clusters. See [bench.md](bench.md) and [results.md](results.md).

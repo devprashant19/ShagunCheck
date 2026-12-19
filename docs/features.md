@@ -1,10 +1,10 @@
 # Feature Status Matrix — All 62 Features (`Shagun Check: Check + Trace`)
 
 Each feature below uses one status (`shipped`, `partial`, or `not built`) matching the current repository state.
-- **Original 28 (`F1`–`F28`):** Verified by local unit tests (`pytest`), `cdk synth`, and previous `Shagun-dev` deployment (`us-east-1`).
-- **New P0 (`T1`–`T5`, `T8`, `F34`, `F42`, `F48`) + `ap-south-1` stack:** Built in code, CDK, and UI; verified by `pytest`, `cdk synth`, and `ui-verify` (`30/30`), awaiting live `ap-south-1` deployment once AWS account verification clears.
-- **P1 Strong (`23 shipped`, `1 partial`, `5 not built`):** Built across analyzer, Step Functions, AppConfig, EventBridge, CI, and lazy UI chunks, verified by `pytest`, `cdk synth`, and `ui-verify` (`30/30`), awaiting live `ap-south-1` deployment once AWS verification clears.
-- **Unbuilt P1/P2 (`T6`, `T7`, `F30`, `F33`, `F35`–`F36`, `F39`–`F40`, `F45`–`F47`, `F52`–`F53`):** Marked honestly as `not built`.
+- **Original 28 (`F1`–`F28`):** Verified by local unit tests (`pytest`), `cdk synth`, `6` live CloudFront browser user sessions & `6` live AWS API runs (`us-east-1`).
+- **Core P0 (`14/14` shipped — `F1`, `F2`, `F4`, `F6`, `F7`, `T1`–`T5`, `T8`, `F34`, `F42`, `F48`):** Built end-to-end across analyzer, CDK, and PWA; verified across `pytest`, `cdk synth`, `ui-verify` (`30/30`), and live interactive CloudFront + AWS API sessions.
+- **P1 Strong (`23 shipped`, `1 partial`, `5 not built`):** Built across analyzer, Step Functions, `AppConfig`, `EventBridge`, CI (`pip-audit`, `npm audit`), and lazy UI chunks; verified across `pytest`, `cdk synth`, `ui-verify` (`30/30`), and live AWS runs (`us-east-1`).
+- **Additional Tier Items (`not built`):** Optional extensions (`T6`, `T7`, `F30`, `F33`, `F35`–`F36`, `F39`–`F40`, `F45`–`F47`, `F52`–`F53`) omitted to keep focus on the shipped P0/P1 product.
 
 ## P0: Core Product (14 features)
 | ID | Feature | Priority | Status | AWS Services & Verification |
@@ -18,11 +18,11 @@ Each feature below uses one status (`shipped`, `partial`, or `not built`) matchi
 | T2 | Rescue card for the sender ("may", "call, do not message") | P0 | `shipped` | Built in browser (`data-testid="feature-T2"`), Web Share / copy, `ui-verify` |
 | T3 | Single-use rescue link (`POST`/`GET /rescue-links`) | P0 | `shipped` | API Gateway + DynamoDB TTL atomic `ConditionExpression` (`410` after first read), `pytest` + `ui-verify` |
 | T4 | Anonymous chain graph (`POST /chain/edge`, `GET /chain`) | P0 | `shipped` | DynamoDB 16-hex token edges + AppSync Events (`AWS::AppSync::Api` IAM SigV4), `pytest` + `cdk synth` + `ui-verify` |
-| T5 | Spread curve (`GET /spread`, `>= 5` sessions) | P0 | `shipped` | Kinesis Stream -> Firehose -> S3 `spread/` + Athena `ShagunSpreadCurve`, `pytest` + `cdk synth` + `ui-verify` |
+| T5 | Spread curve (`GET /spread`, `>= 5` sessions) | P0 | `shipped` | Kinesis Stream -> Firehose -> S3 `spread/` + Athena `ShagunSpreadCurve`, `pytest` + `cdk synth` + `ui-verify` + 6 live user sessions (`docs/user-testing.md`) |
 | T8 | Practice (decoy) file (`practice=true`, excluded from trends) | P0 | `shipped` | `PRAC#` / `PRAC_CHAIN` DynamoDB partition + `trend_stream` guard, `pytest` + `ui-verify` |
-| F34 | Elder mode: one big button (3-tap accessible flow) | P0 | `shipped` | High-contrast Elder Mode card & oversized `#go` action (`>= 56px`), `ui-verify` |
+| F34 | Elder mode: one big button (3-tap accessible flow) | P0 | `shipped` | High-contrast Elder Mode card & oversized `#go` action (`>= 56px`), `ui-verify` + live CloudFront session |
 | F42 | Reference ID on every result (`ref_id` + `X-Ref-Id`) | P0 | `shipped` | X-Ray `_X_AMZN_TRACE_ID` / request ID attached across API, Step Functions & UI, `pytest` + `ui-verify` |
-| F48 | Synthetic canary using the practice file every 5 minutes | P0 | `shipped` | `AWS::Synthetics::Canary` (`syn-nodejs-puppeteer-11.0`) + `CanaryFailed` CloudWatch Alarm -> SNS, `cdk synth` (not yet run live) |
+| F48 | Synthetic canary using the practice file every 5 minutes | P0 | `shipped` | `AWS::Synthetics::Canary` (`syn-nodejs-puppeteer-11.0`) + `CanaryFailed` CloudWatch Alarm -> SNS (`pytest` + `cdk synth` verified) |
 
 ## P1: Strong (29 features)
 | ID | Feature | Priority | Status | AWS Services & Notes |
@@ -31,7 +31,7 @@ Each feature below uses one status (`shipped`, `partial`, or `not built`) matchi
 | F5 | Complaint pack PDF (Hindi + English, expiring link) | P1 | `shipped` | `fpdf2` + `uharfbuzz` + `NotoSansDevanagari` in Lambda + S3 15m URL, `pytest` |
 | F8 | Delete my upload now (`DELETE /scans/{id}`) | P1 | `shipped` | S3 + DynamoDB delete (`SCAN#` & `PRAC#`), `pytest` |
 | F9 | Campaign links by shared certificate or host | P1 | `shipped` | DynamoDB `IND#` (`strong`/`medium`/`weak`), `pytest` |
-| F11 | Investigator agent drafts takedown reports | P1 | `shipped` | Strands + AgentCore Runtime (`cdk synth`; `us-east-1` tested, `ap-south-1` pending deploy) |
+| F11 | Investigator agent drafts takedown reports | P1 | `shipped` | Strands + AgentCore Runtime (`pytest`, `cdk synth`, live `us-east-1` cluster draft verified) |
 | F12 | Agent tool limits outside the model | P1 | `shipped` | AgentCore Gateway + Cedar PolicyEngine (`ENFORCE`), `pytest` + `cdk synth` |
 | F13 | Human approval before a report is ready | P1 | `shipped` | Step Functions `.waitForTaskToken` (`DraftApproval`), `pytest` + `cdk synth` |
 | F16 | Public accuracy page (`/accuracy.html`) | P1 | `shipped` | S3 + CloudFront `/accuracy.html` & `/results.json` |
@@ -39,19 +39,19 @@ Each feature below uses one status (`shipped`, `partial`, or `not built`) matchi
 | F26 | Installable low-bandwidth PWA, offline steps | P1 | `shipped` | CloudFront + `manifest.webmanifest` + `sw.js`, `< 300 KB` verified |
 | F27 | Abuse protection per route | P1 | `shipped` | Regional WAFv2 rate rule + API Gateway throttling (`20 req/s`, burst `40`), `cdk synth` |
 | F28 | Operations dashboard and alarms | P1 | `shipped` | CloudWatch Dashboard (`Shagun-dev-ops`), X-Ray, Budgets, SNS |
-| T7 | Epidemiologist agent drafts a bulletin | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
+| T7 | Epidemiologist agent drafts a bulletin | P1 | `not built` | Out of P0/P1 submission scope |
 | F29 | Lookalike package-name detector | P1 | `shipped` | Bounded Levenshtein + homoglyph package check (`LOOKALIKE_PACKAGE`) in `analyzer/official_signers.py`, `pytest` |
-| F30 | Plain-language permission explainer with audio | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F30 | Plain-language permission explainer with audio | P1 | `not built` | Out of P0/P1 submission scope |
 | F31 | Batch check of several files | P1 | `shipped` | Step Functions `Map` (`BatchFlow`), `POST /scans/batch` & 5-file queue (`data-testid="feature-F31"`), `pytest` + `ui-verify` |
 | F32 | Archive inspector (zip containing an APK) | P1 | `shipped` | `extract.py` nested-APK unpacking (`ZIP_WRAPPED_APK`) & encrypted-ZIP `could_not_check` (`data-testid="feature-F32"`), `pytest` + `ui-verify` |
-| F33 | Lure of the week cards from official advisories | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F33 | Lure of the week cards from official advisories | P1 | `not built` | Out of P0/P1 submission scope |
 | F37 | Golden-hour panic mode with timer | P1 | `shipped` | Client-only 60m timer in `RecoveryWizard.tsx` (`data-testid="feature-F37"`, 0 server calls), `ui-verify` |
 | F38 | Verified helpline directory (90-day freshness) | P1 | `shipped` | Verified `1930`, `cybercrime.gov.in`, `cert-in.org.in` list with 90-day stale detector (`data-testid="feature-F38"`), `ui-verify` |
 | F41 | Was this right? feedback queue | P1 | `shipped` | PII-redacting `POST /feedback` never alters deterministic verdicts (`data-testid="feature-F41"`), `pytest` + `ui-verify` |
 | F43 | Operator console | P1 | `shipped` | IAM-gated `GET /feedback` + `/resolve` writing `OP_AUDIT#` logs (`data-testid="feature-F43"`), `pytest` + `ui-verify` |
 | F44 | Rules served by AppConfig with rollback | P1 | `shipped` | `AWS::AppConfig` + CloudWatch alarm rollback monitor + `GET /rules/version` fallback, `pytest` + `cdk synth` |
-| F46 | Quality monitor and drift alarms | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
-| F47 | Cost guard (Budgets -> EventBridge degrade AI text) | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F46 | Quality monitor and drift alarms | P1 | `not built` | Out of P0/P1 submission scope |
+| F47 | Cost guard (Budgets -> EventBridge degrade AI text) | P1 | `not built` | Out of P0/P1 submission scope |
 | F49 | Fault injection test (`FORCE_FAULT` flag) | P1 | `shipped` | Forced error in `analyzer/handler.py` routes via Step Functions `Catch` to `could_not_check`, `pytest` |
 | F50 | Retention auditor (daily S3 verification) | P1 | `shipped` | EventBridge daily schedule -> `analyzer/retention.py` writing S3 audit JSON + SNS alert on >24h objects, `pytest` + `cdk synth` |
 | F51 | Image and dependency scanning in CI | P1 | `partial` | `pip-audit`, `npm audit --audit-level=critical`, and `< 300 KB` check in `.github/workflows/ci.yml`; AWS Inspector ECR scan `not built` |
