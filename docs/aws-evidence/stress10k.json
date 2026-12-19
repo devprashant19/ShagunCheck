@@ -1,0 +1,17 @@
+{
+  "scenarios": 10000,
+  "seed": 20261219,
+  "invariant_violations": 0,
+  "verdicts_distribution": {
+    "danger_signs": 5471,
+    "caution": 1027,
+    "none_found": 1002
+  },
+  "total_seconds": 0.4778,
+  "throughput_per_sec": 20929.4,
+  "latency_us": {
+    "p50": 16.5,
+    "p95": 340.9,
+    "p99": 379.6
+  }
+}
