@@ -12,7 +12,7 @@
 >
 > - **Problem:** During India's wedding and festive season, attackers rename SpyNote-style APKs to files like `Wedding_Invitation.apk` or `Electricity_Bill.apk`. Once installed, the app reads bank OTPs via `READ_SMS` and forwards itself to the victim's contacts.
 > - **What Shagun Check does:** Computes a SHA-256 hash on the phone first (`POST /scans/lookup`) to skip unnecessary uploads, inspects unknown APKs inside an internet-isolated AWS VPC (`nat_gateways=0`), runs deterministic Python rules (`analyzer/rules.py` — no AI model decides verdicts), reads the verdict aloud via Amazon Polly, and creates a one-time sender Rescue Card (`T1`–`T5`, `T8`) without storing phone numbers, names, or contacts.
-> - **Proof:** `16/18` held-back MalwareBazaar spyware APKs flagged (`0/17` F-Droid false alarms, [eval/score.py](eval/score.py)), 6-baseline ablation (`F1 = 1.0` with official signers vs `0.85` SMS-only, [docs/bench.md](docs/bench.md)), `50/50` concurrent AWS scans (`0` errors on `us-east-1`), `40 passed, 1 skipped` Python tests including `1,200` fuzz cases, and `30/30` responsive light/dark Chrome checks (`< 300 KB`, zero critical accessibility issues). See [At a glance](#at-a-glance) and [docs/claims.md](docs/claims.md).
+> - **Proof:** `16/18` held-back MalwareBazaar spyware APKs flagged (`0/17` F-Droid false alarms, [eval/score.py](eval/score.py)), 6-baseline ablation (`F1 = 1.0` with official signers vs `0.85` SMS-only, [docs/bench.md](docs/bench.md)), `50/50` concurrent AWS scans (`0` errors on `us-east-1`), `48 passed, 1 skipped` Python tests including `1,200` fuzz cases, and `30/30` responsive light/dark Chrome checks (`< 300 KB`, zero critical accessibility issues). See [At a glance](#at-a-glance) and [docs/claims.md](docs/claims.md).
 > - **Try it:** Open the live `us-east-1` preview at [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net), or run locally via [Quick Start](#quick-start).
 
 **If you have 60 seconds:**
@@ -31,8 +31,8 @@
 | **16 / 18** held-back spyware detected (`caution 2`, `could not check 0`) | Evaluated across **104** MalwareBazaar spyware hashes clustered by signing certificate (`regroup.csv`, 27 clusters) | [results.csv](results.csv), [eval/score.py](eval/score.py), [docs/results.md](docs/results.md) |
 | **0 / 17** held-back F-Droid false alarms (`caution 2`) | Tested against **36** real open-source F-Droid apps including `a2dp.Vol`, `Fossify Messages`, `KDE Connect`, and `SMSSecure` | [eval/manifest/normal_split.csv](eval/manifest/normal_split.csv), [docs/results.md](docs/results.md) |
 | **50 / 50** concurrent scans with **0** errors (`us-east-1` `Shagun-dev`) | Load tested `a2dp.Vol_169.apk` at 5, 20, and 50 concurrent workers + 120-request WAF/API Gateway burst (`429` verified) | [docs/results.md](docs/results.md) |
-| **30 / 30** headless UI checks pass (`12 / 12` P0 UI features) | Tested on Chrome across `360x640`, `412x915`, `768x1024` in light & dark mode, `< 300 KB` initial load, `0` external calls | [TESTING.md](TESTING.md), [docs/evidence/ui/](docs/evidence/ui) |
-| **40 passed, 1 skipped** Python tests + clean `cdk synth` | `moto` unit & integration coverage, `1,200`-case fuzz suite, Trace `T3`–`T8`, `F42` `ref_id`, and `AppSync`/`Kinesis` CDK | [tests/](tests), [TESTING.md](TESTING.md), [docs/claims.md](docs/claims.md) |
+| **30 / 30** headless UI checks pass (`19 / 44` UI features) | Tested on Chrome across `360x640`, `412x915`, `768x1024` in light & dark mode, `< 300 KB` initial load, `0` external calls | [TESTING.md](TESTING.md), [docs/evidence/ui/](docs/evidence/ui) |
+| **48 passed, 1 skipped** Python tests + clean `cdk synth` | `moto` unit & integration coverage, `1,200`-case fuzz suite, Trace `T3`–`T8`, `AppConfig`, `Step Functions Map`, and `Kinesis` CDK | [tests/](tests), [TESTING.md](TESTING.md), [docs/claims.md](docs/claims.md) |
 
 ## What it looks like
 
@@ -79,10 +79,10 @@ For full stack details see [ARCHITECTURE.md](ARCHITECTURE.md), [docs/architectur
 Following the Check + Trace build order (`P0` first; `P1`/`P2` unbuilt items explicitly marked `not built` below and detailed in [docs/features.md](docs/features.md)):
 
 - **P0 Core Product (`14/14` `shipped` — verified in unit tests, `cdk synth`, and UI checks; `ap-south-1` live deploy awaits AWS verification):** `F1`, `F2`, `F4`, `F6`, `F7`, `T1`, `T2`, `T3`, `T4`, `T5`, `T8`, `F34`, `F42`, `F48`
-- **P1 Strong (`12` `shipped`, `1` `partial`, `16` `not built`):**
-  - `shipped`: `F3`, `F5`, `F8`, `F9`, `F11`, `F12`, `F13`, `F16`, `F17`, `F26`, `F27`, `F28`
-  - `partial`: `F54` (`< 300 KB` initial page budget verified; Polly SSML digit-by-digit helpline audio `not built`)
-  - `not built`: `T7`, `F29`, `F30`, `F31`, `F32`, `F33`, `F37`, `F38`, `F41`, `F43`, `F44`, `F46`, `F47`, `F49`, `F50`, `F51`
+- **P1 Strong (`23` `shipped`, `1` `partial`, `5` `not built`):**
+  - `shipped`: `F3`, `F5`, `F8`, `F9`, `F11`, `F12`, `F13`, `F16`, `F17`, `F26`, `F27`, `F28`, `F29`, `F31`, `F32`, `F37`, `F38`, `F41`, `F43`, `F44`, `F49`, `F50`, `F54`
+  - `partial`: `F51` (`pip-audit`, `npm audit --audit-level=critical`, and `< 300 KB` size gate in CI; AWS Inspector ECR scan `not built`)
+  - `not built`: `T7`, `F30`, `F33`, `F46`, `F47`
 - **P2 Bonus (`11` `shipped`, `8` `not built`):**
   - `shipped`: `F10`, `F14`, `F15`, `F18`, `F19`, `F20`, `F21`, `F22`, `F23`, `F24`, `F25`
   - `not built`: `T6`, `F35`, `F36`, `F39`, `F40`, `F45`, `F52`, `F53`
