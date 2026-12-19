@@ -4,9 +4,27 @@
 
 ![AWS Serverless](https://img.shields.io/badge/AWS-Serverless%20%2B%20Isolated%20VPC-034f46) ![Spyware Recall 16/18](https://img.shields.io/badge/spyware%20recall-16%2F18-16a34a) ![Normal False Alarms 0/17](https://img.shields.io/badge/normal%20false%20alarms-0%2F17-16a34a) ![UI Verification 30/30](https://img.shields.io/badge/UI%20checks-30%2F30-2563eb) ![Page Weight Under 300 KB](https://img.shields.io/badge/first%20load-%3C300%20KB-64748b) ![No Licence Yet](https://img.shields.io/badge/licence-none%20chosen-b45309)
 
-- **Live demo:** [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) *(`us-east-1` Tier 1–3 build; `ap-south-1` P0 Check + Trace deploy awaits AWS Support verification)*
-- **Accuracy & OpenAPI:** [/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) · [openapi.yaml](openapi.yaml)
-- **Demo video (< 3 min):** *Not yet recorded — planned walkthrough of Check + Trace on live `ap-south-1` deployment*
+- **Live AWS demo:** [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) *(`us-east-1` Tier 1–3 build; `ap-south-1` P0 Check + Trace deploy awaits AWS Support verification)*
+- **Short demo video (< 3 min):** [https://youtu.be/FG8-ixTOoNM](https://youtu.be/FG8-ixTOoNM) *(2m 57s submission film: wedding APK story, live demo, Reverse Family Trace & isolated AWS architecture)*
+- **Full technical walkthrough (~7 min):** [https://youtu.be/Pbc4SploXSc](https://youtu.be/Pbc4SploXSc) *(7m 04s in-depth engineering & feature walkthrough)*
+- **GitHub repository:** [github.com/devprashant19/ShagunCheck](https://github.com/devprashant19/ShagunCheck)
+- **Live accuracy, API & OpenAPI:** [/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) · [API Endpoint (`us-east-1`)](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod) · [openapi.yaml](openapi.yaml)
+
+## Links for Judges
+
+| Resource | Direct Link | What It Covers |
+| --- | --- | --- |
+| **Live Web App (CloudFront)** | [d2rf4tp7cykcva.cloudfront.net](https://d2rf4tp7cykcva.cloudfront.net) | Deployed Hindi/English PWA (`< 300 KB`), Elder Mode, Scam Lab, `1930` Recovery, Trace & Proof charts |
+| **Short Demo Video (< 3 min)** | [youtu.be/FG8-ixTOoNM](https://youtu.be/FG8-ixTOoNM) | Winter Hacks submission film (`2:57`): wedding APK flow, Polly `1930`, Reverse Trace, AWS isolation & proof |
+| **Full In-Depth Walkthrough (~7 min)** | [youtu.be/Pbc4SploXSc](https://youtu.be/Pbc4SploXSc) | Deep technical tour (`7:04`): `analyzer/rules.py`, Cedar `-32002 DENY`, VPC `nat_gateways=0`, `AppConfig`, benchmarks |
+| **GitHub Repository** | [github.com/devprashant19/ShagunCheck](https://github.com/devprashant19/ShagunCheck) | Full source code, CDK stacks, tests, evaluation harness, and commit history |
+| **Live Accuracy Page** | [d2rf4tp7cykcva.cloudfront.net/accuracy.html](https://d2rf4tp7cykcva.cloudfront.net/accuracy.html) | Public measured detection rates, zero-alarm baseline counts & evaluation scope |
+| **Live API Gateway Endpoint** | [r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod](https://r0yc3l4z65.execute-api.us-east-1.amazonaws.com/prod) | Active AWS API Gateway backend (`openapi.yaml` routes) |
+| **OpenAPI Contract** | [openapi.yaml](openapi.yaml) | Exact request/response schemas and route definitions |
+| **Architecture & Design Decisions** | [ARCHITECTURE.md](ARCHITECTURE.md) · [docs/architecture.md](docs/architecture.md) · [decisions.md](decisions.md) | Isolated VPC (`nat_gateways=0`), AgentCore Cedar `ENFORCE`, AppSync/Firehose, GuardDuty & tradeoff ledger |
+| **Feature Status Matrix (62 Planned)** | [docs/features.md](docs/features.md) | Exact `shipped` / `partial` / `not built` status across `P0`, `P1`, and `P2` |
+| **Evaluation, Baselines & Stress** | [docs/results.md](docs/results.md) · [docs/bench.md](docs/bench.md) · [docs/stress.md](docs/stress.md) · [results.csv](results.csv) | `16/18` (`18/18` w/ official signers), `0/17` FP, 95% Wilson CIs, `10,000`-case stress (`20,929/s`), `50` concurrent |
+| **Live User Runs & JSON Receipts** | [docs/user-testing.md](docs/user-testing.md) · [docs/claims.md](docs/claims.md) · [docs/aws-evidence/](docs/aws-evidence/) | 6 live CloudFront sessions, 6 API runs, 5 blocked IAM probes & command receipts |
 
 > **Start here**
 >
@@ -110,7 +128,7 @@ Use `-c env=prod` to retain stateful resources (`RemovalPolicy.RETAIN`). Copy [.
 - **Live `ap-south-1` Check + Trace deploy (`345243241455`):** `Shagun-dev` container images are built in ECR (`ap-south-1`), while stack completion and live verification await AWS Support verification for CloudFront (`403 AccessDenied`) and Bedrock (`403`). Live execution of `F48` (`PracticeCanary`), `T3`, `T4` (`AppSync Events`), `T5` (`Kinesis`/`Firehose`/`Athena`), and `T8` on `ap-south-1` is therefore unverified on live AWS until deploy completes.
 - **Human & elder usability tests:** `F34` (*tested with 3 elders*) and `T5` (*at least 5 real check sessions*) have not been run with external human participants yet; numbers are not fabricated.
 - **Sample dataset bias:** [eval/manifest/sample_split.csv](eval/manifest/sample_split.csv) holds 104 MalwareBazaar hashes dominated by `SpyNote` / `SpyMax` rather than live Indian wedding lures; treat [results.csv](results.csv) as a controlled static check baseline, not a population survey.
-- **Demo video:** No `< 3 min` submission video is recorded or uploaded yet.
+- **Demo videos:** [3-min Hackathon Film (`2:57`)](https://youtu.be/FG8-ixTOoNM) and [7-min Deep-Dive (`7:04`)](https://youtu.be/Pbc4SploXSc) are uploaded and linked above; scenes show `us-east-1` CloudFront recordings alongside evaluated local/AWS receipts while `ap-south-1` awaits account verification.
 - **Repository licence:** No `LICENSE` file is committed yet until the project owner selects one.
 
 ## Credits & Licences
