@@ -1,12 +1,22 @@
 # Live User Session Testing & Data Storage Map
 
-To validate the live UI and AWS backend across distinct phone/desktop flows before recording, we executed **6 interactive browser sessions** on the live CloudFront distribution (`https://d2rf4tp7cykcva.cloudfront.net`) alongside **6 end-to-end API operator runs** and **5 live IAM/validation negative probes**.
+To validate the live UI and AWS backend across real phone tryouts and end-to-end flows, this document records both:
+1. **Project-lead mobile family tryout (4 elders):** Shared `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones with **4 elders** (who had previously encountered a scam attempt); feedback reported by the team lead noted the UI was simplistic and easy to understand, the workflow felt smooth, and the scam scan explanation worked well from their end *(reported qualitatively by the project lead; no personal telemetry or contact data collected)*.
+2. **6 automated interactive Chrome sessions (`1280x800` desktop & `412x915` mobile viewport)** on the live CloudFront distribution (`https://d2rf4tp7cykcva.cloudfront.net`), alongside **6 live end-to-end AWS API operator runs** and **5 live IAM/validation negative probes**.
 
 - **Live Chrome session receipts (6 flows):** [live-user-sessions-6x.json](aws-evidence/live-user-sessions-6x.json)
 - **Live API end-to-end runs (6 cases):** [live-runs-6x.json](aws-evidence/live-runs-6x.json)
 - **Live IAM & input negative probes:** [live-security-probes.json](aws-evidence/live-security-probes.json)
 
-## 6 Live CloudFront + AWS Interactive Sessions
+## 1. Real Mobile Tryout Feedback (4 Elders, Reported by Team Lead)
+
+- **Participants:** 4 family elders testing `https://d2rf4tp7cykcva.cloudfront.net` on their phones (with prior firsthand exposure to scam attempts).
+- **Observed Feedback:**
+  - Simplistic, clean Hindi/English layout that felt easy to understand on mobile screens.
+  - Smooth step-by-step interaction flow during scanning and reviewing warning guidance.
+  - Positive reception of how the app inspects suspicious items and communicates scam risk clearly without confusing technical jargon.
+
+## 2. 6 Live CloudFront + AWS Interactive Verification Sessions
 
 | Session | Viewport | Live User Flow Verified | Observed AWS Outcome |
 | --- | --- | --- | --- |
