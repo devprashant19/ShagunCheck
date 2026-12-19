@@ -3,7 +3,8 @@
 Each feature below uses one status (`shipped`, `partial`, or `not built`) matching the current repository state.
 - **Original 28 (`F1`–`F28`):** Verified by local unit tests (`pytest`), `cdk synth`, and previous `Shagun-dev` deployment (`us-east-1`).
 - **New P0 (`T1`–`T5`, `T8`, `F34`, `F42`, `F48`) + `ap-south-1` stack:** Built in code, CDK, and UI; verified by `pytest`, `cdk synth`, and `ui-verify` (`30/30`), awaiting live `ap-south-1` deployment once AWS account verification clears.
-- **Unbuilt P1/P2 (`T6`, `T7`, `F29`–`F33`, `F35`–`F41`, `F43`–`F47`, `F49`–`F53`):** Marked honestly as `not built`.
+- **P1 Strong (`23 shipped`, `1 partial`, `5 not built`):** Built across analyzer, Step Functions, AppConfig, EventBridge, CI, and lazy UI chunks, verified by `pytest`, `cdk synth`, and `ui-verify` (`30/30`), awaiting live `ap-south-1` deployment once AWS verification clears.
+- **Unbuilt P1/P2 (`T6`, `T7`, `F30`, `F33`, `F35`–`F36`, `F39`–`F40`, `F45`–`F47`, `F52`–`F53`):** Marked honestly as `not built`.
 
 ## P0: Core Product (14 features)
 | ID | Feature | Priority | Status | AWS Services & Verification |
@@ -39,22 +40,22 @@ Each feature below uses one status (`shipped`, `partial`, or `not built`) matchi
 | F27 | Abuse protection per route | P1 | `shipped` | Regional WAFv2 rate rule + API Gateway throttling (`20 req/s`, burst `40`), `cdk synth` |
 | F28 | Operations dashboard and alarms | P1 | `shipped` | CloudWatch Dashboard (`Shagun-dev-ops`), X-Ray, Budgets, SNS |
 | T7 | Epidemiologist agent drafts a bulletin | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F29 | Lookalike package-name detector | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F30 | Plain-language permission explainer with audio | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F31 | Batch check of several files | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F32 | Archive inspector (zip containing an APK) | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F33 | Lure of the week cards from official advisories | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F37 | Golden-hour panic mode with timer | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F38 | Verified helpline directory (90-day freshness) | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F41 | Was this right? feedback queue | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F43 | Operator console | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F44 | Rules served by AppConfig with rollback | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F46 | Quality monitor and drift alarms | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F47 | Cost guard (Budgets -> EventBridge degrade AI text) | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F49 | Fault injection test (`AWS FIS` / flag) | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F50 | Retention auditor (daily S3 verification) | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F51 | Image and dependency scanning in CI | P1 | `not built` | Priority paused until all P0 live checks pass on target account |
-| F54 | Size budget (< 300 KB) & digit-by-digit SSML helpline audio | P1 | `partial` | `< 300 KB` first-load size budget built & verified (`ui-verify`); Polly SSML digit-by-digit helpline audio `not built` |
+| F29 | Lookalike package-name detector | P1 | `shipped` | Bounded Levenshtein + homoglyph package check (`LOOKALIKE_PACKAGE`) in `analyzer/official_signers.py`, `pytest` |
+| F30 | Plain-language permission explainer with audio | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F31 | Batch check of several files | P1 | `shipped` | Step Functions `Map` (`BatchFlow`), `POST /scans/batch` & 5-file queue (`data-testid="feature-F31"`), `pytest` + `ui-verify` |
+| F32 | Archive inspector (zip containing an APK) | P1 | `shipped` | `extract.py` nested-APK unpacking (`ZIP_WRAPPED_APK`) & encrypted-ZIP `could_not_check` (`data-testid="feature-F32"`), `pytest` + `ui-verify` |
+| F33 | Lure of the week cards from official advisories | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F37 | Golden-hour panic mode with timer | P1 | `shipped` | Client-only 60m timer in `RecoveryWizard.tsx` (`data-testid="feature-F37"`, 0 server calls), `ui-verify` |
+| F38 | Verified helpline directory (90-day freshness) | P1 | `shipped` | Verified `1930`, `cybercrime.gov.in`, `cert-in.org.in` list with 90-day stale detector (`data-testid="feature-F38"`), `ui-verify` |
+| F41 | Was this right? feedback queue | P1 | `shipped` | PII-redacting `POST /feedback` never alters deterministic verdicts (`data-testid="feature-F41"`), `pytest` + `ui-verify` |
+| F43 | Operator console | P1 | `shipped` | IAM-gated `GET /feedback` + `/resolve` writing `OP_AUDIT#` logs (`data-testid="feature-F43"`), `pytest` + `ui-verify` |
+| F44 | Rules served by AppConfig with rollback | P1 | `shipped` | `AWS::AppConfig` + CloudWatch alarm rollback monitor + `GET /rules/version` fallback, `pytest` + `cdk synth` |
+| F46 | Quality monitor and drift alarms | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F47 | Cost guard (Budgets -> EventBridge degrade AI text) | P1 | `not built` | Priority paused until live `ap-south-1` deployment verifies |
+| F49 | Fault injection test (`FORCE_FAULT` flag) | P1 | `shipped` | Forced error in `analyzer/handler.py` routes via Step Functions `Catch` to `could_not_check`, `pytest` |
+| F50 | Retention auditor (daily S3 verification) | P1 | `shipped` | EventBridge daily schedule -> `analyzer/retention.py` writing S3 audit JSON + SNS alert on >24h objects, `pytest` + `cdk synth` |
+| F51 | Image and dependency scanning in CI | P1 | `partial` | `pip-audit`, `npm audit --audit-level=critical`, and `< 300 KB` check in `.github/workflows/ci.yml`; AWS Inspector ECR scan `not built` |
+| F54 | Size budget (< 300 KB) & digit-by-digit SSML helpline audio | P1 | `shipped` | First-load `294 KB` `< 300 KB` verified (`ui-verify` & CI) + Polly SSML `<say-as interpret-as="digits">` (`data-testid="feature-F54"`), `pytest` |
 
 ## P2: Bonus (19 features)
 | ID | Feature | Priority | Status | AWS Services & Notes |
