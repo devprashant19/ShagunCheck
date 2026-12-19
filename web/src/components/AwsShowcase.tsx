@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Lock, Server, Database, CheckCircle2, Users } from "lucide-react";
 import { apiJson } from "../api";
-import { useCountUp } from "../motion";
 import { AirGappedVpcSvg, ParentStorySvg } from "./Illustrations";
 import { AccuracyBarChart, ClusterDonutChart, LoadLatencyChart } from "./Charts";
 
@@ -26,11 +25,6 @@ export function AwsShowcase() {
     apiJson<{ min_count: number; verdicts: Array<{ verdict: string; count: number }> }>("/trends").then(setTrends).catch(() => {});
     apiJson<{ reports: Array<{ reportId: string; category: string; text_snippet: string }> }>("/community-reports").then((d) => setReports(d.reports || [])).catch(() => {});
   }, []);
-
-  const spyDet = useCountUp(acc?.test.spyware_detected ?? 16);
-  const normFa = useCountUp(acc?.test.normal_false_alarms ?? 0);
-  const clusters = useCountUp(acc?.dataset.certificate_clusters ?? 27);
-  const loadMax = useCountUp(50);
 
   const submitCommunity = async () => {
     setRepMsg("");
@@ -62,19 +56,19 @@ export function AwsShowcase() {
 
         <div className="grid-4">
           <div className="metric-tile">
-            <div className="n mono">{Math.round(spyDet ?? 16)}/{acc?.test.spyware_total ?? 18}</div>
-            <div className="l">Held-back spyware detected (+2 caution, 0 failed)</div>
+            <div className="n mono">{acc?.test.spyware_detected ?? 16} / {acc?.test.spyware_total ?? 18}</div>
+            <div className="l">Held-back spyware Danger (+2 Caution = 18/18 flagged)</div>
           </div>
           <div className="metric-tile">
-            <div className="n mono">{Math.round(normFa ?? 0)}/{acc?.test.normal_total ?? 17}</div>
+            <div className="n mono">{acc?.test.normal_false_alarms ?? 0} / {acc?.test.normal_total ?? 17}</div>
             <div className="l">Normal F-Droid false alarms (+2 caution)</div>
           </div>
           <div className="metric-tile">
-            <div className="n mono">{Math.round(clusters ?? 27)}</div>
+            <div className="n mono">{acc?.dataset.certificate_clusters ?? 27}</div>
             <div className="l">Isolated cert clusters (0 cross-split leak)</div>
           </div>
           <div className="metric-tile">
-            <div className="n mono">{Math.round(loadMax ?? 50)}/{Math.round(loadMax ?? 50)}</div>
+            <div className="n mono">50 / 50</div>
             <div className="l">50-concurrent AWS load test (0 errors)</div>
           </div>
         </div>
