@@ -2,6 +2,27 @@
 
 This benchmark measures why Shagun Check's deterministic rule set (`rules_version = 2026.12-2`) outperforms simpler static heuristics without flagging legitimate F-Droid SMS and system apps. All evaluations are produced by [benchmark_baselines.py](../eval/benchmark_baselines.py), recorded in [bench-baselines.json](aws-evidence/bench-baselines.json), and cross-checked against the frozen test predictions in [results.csv](../results.csv).
 
+## Held-Out Blind `test_v4` Split (`47` Multi-Family & India-Lure Spyware + `55` High-Permission Normal APKs, `2026.12-4`)
+
+Rules (`RULES_VERSION = 2026.12-4`) were frozen and tagged at commit [`8fcabf6`](https://github.com/devprashant19/ShagunCheck/tree/rules-v2026.12-4-blind-freeze) (`rules-v2026.12-4-blind-freeze`) **before** any `test_v4` APK was ingested into S3. Out of `110` unseen APKs staged (`55` MalwareBazaar India banking/challan lures + multi-family trojans + `55` unseen high-permission `<= 8 MB` F-Droid controls), `105` finished within the 60s client read timeout and `3` shared a signing certificate with `develop` (`regroup_v4.csv`), yielding **`102` certificate-disjoint held-out APKs** (`results_v4.csv`, scored by `eval/score.py results_v4.csv --family-csv eval/manifest/sample_v4_split.csv`):
+
+- **Overall spyware (`47` cert-disjoint):** **`36 / 47`** `danger_signs` (`76.6%`, `95% Wilson CI [62.8%, 86.4%]`) + `9` `caution` (`45 / 47 = 95.7%` flagged), `0` `could_not_check`.
+- **Overall normal (`55` cert-disjoint high-permission F-Droid controls):** **`0 / 55`** false alarms (`0.0%`, `95% Wilson CI [0.0%, 6.5%]`), `22` `caution`, `0` `could_not_check`, **F1 = `0.8675`**.
+
+| Family (`test_v4`) | Detected (`danger_signs`) | Caution | Total | Recall | 95% Wilson CI |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `IndiaBankingLure` | 8 | 0 | 8 | 100.0% | `[67.6%, 100.0%]` |
+| `IndiaChallanLure` | 8 | 0 | 8 | 100.0% | `[67.6%, 100.0%]` |
+| `Coper` | 8 | 0 | 8 | 100.0% | `[67.6%, 100.0%]` |
+| `Cerberus` | 7 | 0 | 8 | 87.5% | `[52.9%, 97.8%]` |
+| `Ermac` | 2 | 0 | 2 | 100.0% | `[34.2%, 100.0%]` |
+| `Crocodilus` | 1 | 0 | 1 | 100.0% | `[20.7%, 100.0%]` |
+| `BTMobRat` | 1 | 1 | 2 | 50.0% | `[9.5%, 90.5%]` |
+| `CoralCobra` | 1 | 1 | 2 | 50.0% | `[9.5%, 90.5%]` |
+| `AhMyth` | 0 | 4 | 4 | 0.0% | `[0.0%, 49.0%]` |
+| `AndroidMalware` | 0 | 2 | 3 | 0.0% | `[0.0%, 56.1%]` |
+| `AndroRAT` | 0 | 1 | 1 | 0.0% | `[0.0%, 79.3%]` |
+
 ## Held-Out Test Split (`18` Spyware + `17` Normal APKs)
 
 Source: 35 held-out test rows from [sample_split.csv](../eval/manifest/sample_split.csv) and [normal_split.csv](../eval/manifest/normal_split.csv), clustered by signing certificate (`regroup.csv`) so zero non-test certificates cross between `develop` and `test`. Raw baseline metrics below were computed in memory from S3 `eval/features/<sha256>.json` (`s3://shagun-dev-samples08d4f3b6-cs1z1jfgs9c3`, `us-east-1`).

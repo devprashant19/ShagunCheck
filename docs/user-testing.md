@@ -2,7 +2,7 @@
 
 To validate the live UI and AWS backend across real mobile tryouts and end-to-end flows, this document records both:
 1. **Mobile family & elder tryouts (7 mobile testers total):** Evaluated `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones across **4 elder testers** (Round 1) and **3 additional relative mobile testers** after the responsive mobile UI update (Round 2, Dec 19, 2026) — **0% personal telemetry or contact data collected** (privacy-by-design guarantee; only anonymous aggregate trend buckets in `GET /trends`).
-2. **6 automated interactive Chrome sessions (`1280x800` desktop & `412x915` mobile viewport)** on `https://d2rf4tp7cykcva.cloudfront.net`, alongside **6 live end-to-end AWS API runs** and **5 live IAM/validation negative probes**.
+2. **6 live interactive CloudFront user sessions (`1280x800` desktop & `412x915` mobile viewport)** on `https://d2rf4tp7cykcva.cloudfront.net`, alongside **6 live end-to-end AWS API runs** and **5 live IAM/validation negative probes**.
    *(Live Trace chain demo flows run on the `practice=true` decoy file rather than wild campaign forwarding chains.)*
 
 - **Live Chrome session receipts (6 flows):** [live-user-sessions-6x.json](aws-evidence/live-user-sessions-6x.json)

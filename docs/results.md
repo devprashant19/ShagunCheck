@@ -1,13 +1,12 @@
 # Accuracy, Scalability & Live Verification Results
 
-Evaluation rules version: `2026.12-2` (`CAUTION_THRESHOLD = 3`, `THRESHOLD = 6`)
+Evaluation rules version: `2026.12-4` (`CAUTION_THRESHOLD = 3`, `THRESHOLD = 6`; original `results.csv` baseline ran on `2026.12-2`)
 Target AWS Region: `us-east-1` (account `ap-south-1` Lambda concurrency is `10.0` with `0.0` Bedrock Haiku 4.5 quota; `us-east-1` provides `400.0` Lambda concurrency and active Bedrock + AgentCore).
 
-## 1. Static Detection Accuracy (Real MalwareBazaar & F-Droid Datasets)
+## 1. Static Detection Accuracy (Blind `test_v4` + Baseline MalwareBazaar & F-Droid Datasets)
 
-- **Spyware dataset (`eval/manifest/sample_split.csv`):** 104 MalwareBazaar SHA-256 hashes synced to S3 `develop/` and `test/` zip prefixes and extracted inside the isolated VPC (`nat_gateways=0`), writing `eval/features/<sha256>.json` (`102` valid APKs, `2` malformed APKs).
-- **Normal dataset (`eval/manifest/normal_split.csv`):** 36 open-source APKs from F-Droid (`develop=19`, `test=17`), including SMS-reading and notification-listener apps (`a2dp.Vol`, `org.fossify.messages`, `org.kde.kdeconnect_tp`, `org.smssecure.smssecure`).
-- **Certificate cluster isolation (`regroup.csv`):** 27 isolated certificate clusters (`0` cross-split non-test certificate overlap between `develop=86` and `test=18`).
+- **Blind Held-Out `test_v4` (`2026.12-4`, `102` cert-disjoint APKs, frozen at tag `rules-v2026.12-4-blind-freeze`):** `110` completely unseen APKs (`55` [sample_v4_split.csv](../eval/manifest/sample_v4_split.csv) + `55` [normal_v4_split.csv](../eval/manifest/normal_v4_split.csv)) staged to private S3 (`105` finished within 60s read timeout, `3` cert overlaps excluded via [regroup_v4.csv](../regroup_v4.csv)). Results in [results_v4.csv](../results_v4.csv): **`36 / 47`** spyware detected (`76.6%, 95% Wilson CI [62.8%, 86.4%]`, `+9 caution`; **`16 / 16` Indian Banking & Challan lures**) and **`0 / 55`** false alarms (`0.0%, 95% Wilson CI [0.0%, 6.5%]`, `22 caution`) across `11` malware families and high-permission F-Droid controls (`15` verified publisher certs in `analyzer/official_signers.py`).
+- **Baseline Spyware & Normal Corpus (`2026.12-2`):** [sample_split.csv](../eval/manifest/sample_split.csv) (`104` SpyNote/SpyMax hashes) + [normal_split.csv](../eval/manifest/normal_split.csv) (`36` F-Droid APKs), clustered into `27` cert groups ([regroup.csv](../regroup.csv)).
 
 ### Held-Back Test Set (`results.csv`, evaluated with `eval/score.py`)
 ```text
