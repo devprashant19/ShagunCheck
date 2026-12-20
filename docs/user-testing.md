@@ -1,7 +1,7 @@
 # Live User Session Testing & Data Storage Map
 
 To validate the live UI and AWS backend across real mobile tryouts and end-to-end flows, this document records both:
-1. **Mobile family & elder tryouts (7 mobile testers total):** Evaluated `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones across **4 elder testers** (Round 1) and **3 additional relative mobile testers** after the responsive mobile UI update (Round 2, Dec 19, 2026) — **0% personal telemetry or contact data collected** (privacy-by-design guarantee; only anonymous aggregate trend buckets in `GET /trends`).
+1. **Mobile family & elder tryouts (7 mobile testers total):** Evaluated `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones across **4 elder testers** (Round 1, Dec 19, 2026) and **3 additional relative mobile testers** after the responsive mobile UI update (Round 2, Dec 19, 2026) — **no personal data collected** (zero names, contacts, or phone numbers stored; only anonymous aggregate session buckets in `GET /trends` and `?parent=` 16-hex trace tokens).
 2. **6 live interactive CloudFront user sessions (`1280x800` desktop & `412x915` mobile viewport)** on `https://d2rf4tp7cykcva.cloudfront.net`, alongside **6 live end-to-end AWS API runs** and **5 live IAM/validation negative probes**.
    *(Live Trace chain demo flows run on the `practice=true` decoy file rather than wild campaign forwarding chains.)*
 
@@ -11,7 +11,7 @@ To validate the live UI and AWS backend across real mobile tryouts and end-to-en
 
 ## 1. Mobile Family & Elder Tryouts (7 Mobile Testers Total)
 
-### Round 1 — Initial Elder Mobile Tryout (4 Elder Testers)
+### Round 1 — Initial Elder Mobile Tryout (4 Elder Testers, Dec 19, 2026)
 - **Scope:** Tested `https://d2rf4tp7cykcva.cloudfront.net` on mobile phones with 4 elders who had prior firsthand exposure to scam attempts.
 - **General Observations:**
   - Simplistic, clean Hindi/English layout that felt easy to understand on mobile screens.

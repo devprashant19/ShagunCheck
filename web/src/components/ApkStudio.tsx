@@ -333,20 +333,20 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
           </div>
 
           <div className="actions">
+            <button type="button" className="btn btn-primary" data-testid="feature-T8" onClick={runPractice}>
+              Practice File / अभ्यास फ़ाइल आज़माएँ
+            </button>
             <button
               id="go"
               type="button"
-              className="btn btn-primary"
-              style={elderMode ? { width: "100%", minHeight: 72, fontSize: "1.25rem" } : undefined}
+              className="btn"
+              style={elderMode ? { width: "100%", minHeight: 72, fontSize: "1.25rem", background: "var(--deep)", color: "#fff" } : undefined}
               onClick={() => {
                 if (selectedFile) void runFile(selectedFile);
                 else inputRef.current?.click();
               }}
             >
-              Check / जाँचें
-            </button>
-            <button type="button" className="btn" data-testid="feature-T8" onClick={runPractice}>
-              Practice File / अभ्यास फ़ाइल आज़माएँ
+              Check Uploaded APK / फ़ाइल जाँचें
             </button>
             {!elderMode && (
               <>
@@ -359,6 +359,9 @@ export const ApkStudio = forwardRef<ApkStudioHandle, Props>(function ApkStudio({
               </>
             )}
           </div>
+          <p style={{ fontSize: "0.82rem", color: "var(--dim)", marginTop: 8 }}>
+            Tip: Start with <strong>Practice File</strong> (instant deterministic check) or <strong>Live Hash-Skip Demo</strong> (DynamoDB cache hit). First-time uncached APK uploads can take up to 2 minutes in our isolated AWS VPC container.
+          </p>
 
           {stage >= 0 && (
             <div className="stage-track" aria-label="AWS analysis pipeline progress">
