@@ -1,0 +1,56 @@
+{
+  "ts_utc": "2026-12-20T14:33:53Z",
+  "account_id": "242736648021",
+  "region": "us-east-1",
+  "applied_via": "aws-cli (post-deploy operational guardrails outside infra/app.py CDK template)",
+  "lambda_reserved_concurrency": {
+    "Shagun-dev-AgentToolsD2E75DE4-KT0PfMbfUEGf": {
+      "ReservedConcurrentExecutions": 10
+    },
+    "Shagun-dev-AnalyzeFFB26277-gtcrXome1xXP": {
+      "ReservedConcurrentExecutions": 25
+    },
+    "Shagun-dev-ApiF70053CD-FtNNYBYfkC1W": {
+      "ReservedConcurrentExecutions": 30
+    },
+    "Shagun-dev-Finish68622C85-KKMtyM0g4auK": {
+      "ReservedConcurrentExecutions": 15
+    }
+  },
+  "budget": {
+    "BudgetName": "ShagunCheck-Monthly",
+    "BudgetLimit": {
+      "Amount": "25.0",
+      "Unit": "USD"
+    },
+    "BudgetType": "COST",
+    "TimeUnit": "MONTHLY",
+    "CalculatedSpend": {
+      "ActualSpend": {
+        "Amount": "0.0",
+        "Unit": "USD"
+      },
+      "ForecastedSpend": {
+        "Amount": "7.887",
+        "Unit": "USD"
+      }
+    },
+    "Notifications": [
+      {
+        "NotificationType": "ACTUAL",
+        "ComparisonOperator": "GREATER_THAN",
+        "Threshold": 50.0,
+        "NotificationState": "OK"
+      },
+      {
+        "NotificationType": "FORECASTED",
+        "ComparisonOperator": "GREATER_THAN",
+        "Threshold": 80.0,
+        "NotificationState": "OK"
+      }
+    ]
+  },
+  "kinesis_streams": [
+    "Shagun-dev-SpreadStream947850DA-iy7aXEyFmWvk"
+  ]
+}
