@@ -11,7 +11,7 @@ cd web; npm run build; cd ..
 ```
 
 Observed results:
-- `pytest -q tests` (`BENIGN_APK=samples/benign/a2dp.Vol_169.apk`): `53 passed` (unit + `1,200`-case property & malformed-APK fuzz suite + P1 checks + zip-tamper & `15` official publisher certs).
+- `pytest -q tests` (`BENIGN_APK=samples/benign/a2dp.Vol_169.apk`): `56 passed` (unit + `1,200`-case property & malformed-APK fuzz suite + P1 checks + zip-tamper + `15` official publisher certs + `AppConfig`-sync & fallback tests).
 - `cdk synth -q`: exit code `0` (`Shagun-dev`).
 - `npm run build` (in `web/`): exit code `0` (`index-*.js` ~`280 KB`, total initial load `< 300 KB`).
 

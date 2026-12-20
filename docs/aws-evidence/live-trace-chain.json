@@ -1,0 +1,52 @@
+{
+  "chain": {
+    "edges": [
+      {
+        "parent_token": "942e224fd957a7a9",
+        "child_token": "e2584018c6ef53e0",
+        "verdict": "danger_signs",
+        "dt": "2026-12-20"
+      },
+      {
+        "parent_token": "da85bc9c6e73cd3b",
+        "child_token": "942e224fd957a7a9",
+        "verdict": "danger_signs",
+        "dt": "2026-12-20"
+      },
+      {
+        "parent_token": "50c65e854a8c854e",
+        "child_token": "da85bc9c6e73cd3b",
+        "verdict": "danger_signs",
+        "dt": "2026-12-20"
+      },
+      {
+        "parent_token": "332ba2d7edb05888",
+        "child_token": "50c65e854a8c854e",
+        "verdict": "danger_signs",
+        "dt": "2026-12-20"
+      },
+      {
+        "parent_token": "ROOT",
+        "child_token": "332ba2d7edb05888",
+        "verdict": "danger_signs",
+        "dt": "2026-12-20"
+      }
+    ],
+    "tokens_only": true,
+    "ref_id": "1-6b27ac12-0533e17d22d5c1977bca0cd3"
+  },
+  "spread": {
+    "min_sessions": 5,
+    "series": [
+      {
+        "dt": "2026-12-20",
+        "sessions": 5
+      }
+    ],
+    "suppressed_dates": 0,
+    "saved_query": "ShagunSpreadCurve",
+    "ref_id": "1-6b27ac13-7611a07c1ce12e6154da33f1"
+  },
+  "note": "5 live non-practice multi-hop ?parent= verification edges executed against CloudFront on 2026-12-20 (appsync_published=True, spread_queued=True)",
+  "ts_utc": "2026-12-20T10:21:06Z"
+}

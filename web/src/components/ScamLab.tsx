@@ -135,7 +135,8 @@ export function ScamLab() {
     }
     clearOut();
     if (!navigator.mediaDevices) {
-      setErr("Microphone API unavailable in this browser.");
+      setErr("Microphone API unavailable in this browser — describe what happened below instead.");
+      setVoiceReady(true);
       return;
     }
     try {
@@ -146,13 +147,15 @@ export function ScamLab() {
       mr.ondataavailable = (e) => chunks.push(e.data);
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        const mime = (mr.mimeType || "audio/webm").toLowerCase();
+        const fmt = mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : mime.includes("mpeg") || mime.includes("mp3") ? "mp3" : "webm";
         const buf = await new Blob(chunks).arrayBuffer();
         const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
         try {
           const st = await apiJson<{ jobId: string }>("/checks/voice-intake", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ audio_b64: b64, lang: voiceLang, format: "webm" })
+            body: JSON.stringify({ audio_b64: b64, lang: voiceLang, format: fmt })
           });
           for (let i = 0; i < 30; i++) {
             await new Promise((r) => setTimeout(r, 2000));
@@ -164,6 +167,7 @@ export function ScamLab() {
             }
           }
           setErr("Transcription timed out; type what happened below.");
+          setVoiceReady(true);
         } catch {
           setErr("Voice intake failed; type what happened below.");
           setVoiceReady(true);
@@ -172,7 +176,8 @@ export function ScamLab() {
       mr.start();
       setRecording(true);
     } catch {
-      setErr("Microphone permission denied.");
+      setErr("Microphone permission denied — type what happened below instead.");
+      setVoiceReady(true);
     }
   };
 

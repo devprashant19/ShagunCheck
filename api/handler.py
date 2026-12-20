@@ -102,16 +102,16 @@ def _ref_id(event: dict, ctx) -> str:
     return str(rid or f"SC-{uuid.uuid4().hex[:12].upper()}")[:64]
 
 
-def _publish_appsync_edge(edge: dict):
+def _publish_appsync_edge(edge: dict) -> bool:
     endpoint = os.environ.get("APPSYNC_HTTP_ENDPOINT", "").strip()
     if not endpoint:
-        return
+        return False
     try:
         sess = boto3.Session()
         creds = sess.get_credentials()
         if not creds:
-            return
-        region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "ap-south-1"))
+            return False
+        region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
         url = endpoint if endpoint.startswith("https://") else f"https://{endpoint}/event"
         if not url.endswith("/event"):
             url = url.rstrip("/") + "/event"
@@ -120,15 +120,16 @@ def _publish_appsync_edge(edge: dict):
         SigV4Auth(creds.get_frozen_credentials(), "appsync", region).add_auth(req)
         r = urllib.request.Request(url, data=payload.encode(), headers=dict(req.headers), method="POST")
         with urllib.request.urlopen(r, timeout=3):
-            pass
-    except Exception:
-        pass
+            return True
+    except Exception as exc:
+        print(f"[appsync] edge publish failed: {type(exc).__name__}: {exc}", flush=True)
+        return False
 
 
-def _put_spread_record(edge: dict):
+def _put_spread_record(edge: dict) -> bool:
     stream = os.environ.get("SPREAD_STREAM", "").strip()
     if not stream:
-        return
+        return False
     try:
         row = {
             "dt": edge["dt"],
@@ -142,8 +143,10 @@ def _put_spread_record(edge: dict):
             Data=(json.dumps(row) + "\n").encode(),
             PartitionKey=edge["child_token"],
         )
-    except Exception:
-        pass
+        return True
+    except Exception as exc:
+        print(f"[kinesis] spread record failed: {type(exc).__name__}: {exc}", flush=True)
+        return False
 
 
 def handler(event, _ctx):
@@ -478,6 +481,8 @@ def handler(event, _ctx):
         }
         if os.environ.get("GUARDRAIL_ID") and os.environ.get("GUARDRAIL_VERSION"):
             kw["guardrailConfig"] = {"guardrailIdentifier": os.environ["GUARDRAIL_ID"], "guardrailVersion": os.environ["GUARDRAIL_VERSION"]}
+        if os.environ.get("AI_DEGRADE") == "1":
+            return send(502, {"error": "screenshot AI temporarily degraded by cost guard; please paste message text manually"})
         try:
             resp = boto3.client("bedrock-runtime").converse(**kw)
             extracted = resp["output"]["message"]["content"][0]["text"].strip()
@@ -493,26 +498,34 @@ def handler(event, _ctx):
                 raise ValueError("audio invalid")
             lang = "hi-IN" if body.get("lang") == "hi-IN" else "en-IN"
             fmt = str(body.get("format", "wav")).lower()
-            if fmt not in ("wav", "webm", "mp3", "ogg"):
-                fmt = "wav"
+            if fmt not in ("wav", "webm", "mp3", "ogg", "mp4"):
+                fmt = "webm"
         except (ValueError, KeyError, TypeError):
             return send(400, {"error": "valid base64 audio (<=5MB) is required"})
         job_id = f"shagun-{uuid.uuid4().hex[:16]}"
         key = f"incoming/{job_id}.{fmt}"
-        s3_client().put_object(Bucket=os.environ["BUCKET"], Key=key, Body=clip)
-        boto3.client("transcribe").start_transcription_job(
-            TranscriptionJobName=job_id,
-            LanguageCode=lang,
-            MediaFormat=fmt,
-            Media={"MediaFileUri": f"s3://{os.environ['BUCKET']}/{key}"},
-        )
+        try:
+            s3_client().put_object(Bucket=os.environ["BUCKET"], Key=key, Body=clip)
+            boto3.client("transcribe").start_transcription_job(
+                TranscriptionJobName=job_id,
+                LanguageCode=lang,
+                MediaFormat=fmt,
+                Media={"MediaFileUri": f"s3://{os.environ['BUCKET']}/{key}"},
+            )
+        except Exception as exc:
+            print(f"[transcribe] start failed: {type(exc).__name__}: {exc}", flush=True)
+            return send(502, {"error": "voice transcription unavailable right now; please type what happened"})
         return send(202, {"jobId": job_id, "status": "running"})
 
     if method == "GET" and path == "/checks/voice-intake/{id}":
         job_id = str((event.get("pathParameters") or {}).get("id", "")).strip()
         if not JOB_ID.fullmatch(job_id):
             return send(400, {"error": "bad jobId"})
-        job = boto3.client("transcribe").get_transcription_job(TranscriptionJobName=job_id)["TranscriptionJob"]
+        try:
+            job = boto3.client("transcribe").get_transcription_job(TranscriptionJobName=job_id)["TranscriptionJob"]
+        except Exception as exc:
+            print(f"[transcribe] status failed: {type(exc).__name__}: {exc}", flush=True)
+            return send(502, {"error": "transcription status unavailable; please type what happened"})
         st = job["TranscriptionJobStatus"]
         if st in ("QUEUED", "IN_PROGRESS"):
             return send(200, {"status": "running", "jobId": job_id})
@@ -809,9 +822,9 @@ def handler(event, _ctx):
                 "expires": int(time.time()) + 86400 * 30,
             }
         )
-        _publish_appsync_edge(edge)
-        _put_spread_record(edge)
-        return send(201, edge)
+        appsync_ok = _publish_appsync_edge(edge)
+        spread_ok = _put_spread_record(edge)
+        return send(201, {**edge, "appsync_published": appsync_ok, "spread_queued": spread_ok})
 
     if method == "GET" and path == "/chain":
         rows = boto3.resource("dynamodb").Table(os.environ["TABLE"]).query(
