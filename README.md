@@ -142,5 +142,10 @@ Use `-c env=prod` to retain stateful resources (`RemovalPolicy.RETAIN`). Copy [.
 
 ## AI Tools Used
 
-- Coding agent assistance for scaffolding CDK infrastructure, deterministic rule unit tests, evaluation scripts, UI components, and documentation (all claims audited against repo outputs).
-- Amazon Bedrock (`apac.amazon.nova-micro-v1:0` / `us.amazon.nova-micro-v1:0` and `apac.amazon.nova-lite-v1:0` / `us.amazon.nova-lite-v1:0` guarded by `AWS::Bedrock::Guardrail`, plus `in.anthropic.claude-haiku-4-5-20251001-v1:0` / `us.anthropic.claude-haiku-4-5-20251001-v1:0` on Bedrock AgentCore Runtime for operator campaign summaries). Verdicts remain 100% deterministic in Python code.
+- **Google Antigravity (coding agent):** Used across architecture design iteration, scaffolding AWS CDK infrastructure ([infra/app.py](infra/app.py)), generating deterministic rule/fuzz/stress tests (`tests/`, `eval/`), building React PWA UI components (`web/`), assembling documentation, and running verification + HyperFrames (`video/`) pipelines under human review and audit.
+- **Nano Banana (Gemini image generation):** Generated the three editorial cyber-shield and scam-awareness illustrations displayed in the React UI and walkthrough videos.
+- **OpenAI Whisper (`faster-whisper` `small.en`):** Used locally in the demo video pipeline for word-level voiceover alignment and caption timing.
+- **Amazon Bedrock & AWS AI Services (runtime & operator tier):**
+  - `Amazon Bedrock Nova Micro` & `Nova Lite` (`us.amazon.nova-micro-v1:0` / `apac.amazon.nova-micro-v1:0` and `us.amazon.nova-lite-v1:0` / `apac.amazon.nova-lite-v1:0`) behind `AWS::Bedrock::Guardrail` for family explanation rewording and screenshot text extraction.
+  - `Anthropic Claude Haiku 4.5` (`us.anthropic.claude-haiku-4-5-20251001-v1:0` / `apac.anthropic.claude-haiku-4-5-20251001-v1:0`) via **Strands Agents SDK** on **Amazon Bedrock AgentCore Runtime** (governed by Cedar `PolicyEngine` in `ENFORCE` mode) for operator campaign drafts.
+  - `Amazon Polly` (`Kajal` neural voice), `Amazon Transcribe`, and `Amazon Translate` for Hindi/regional accessibility. Verdicts remain 100% deterministic in Python code ([analyzer/rules.py](analyzer/rules.py)).
