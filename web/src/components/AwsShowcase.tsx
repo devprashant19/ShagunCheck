@@ -157,7 +157,7 @@ export function AwsShowcase() {
               <Database size={17} /> Official Signers &amp; SFN Approval
             </h3>
             <p style={{ fontSize: "0.88rem", color: "var(--dim)", marginTop: 6 }}>
-              Verified SHA-256 certs for <code className="mono">mParivahan</code>, <code className="mono">DigiLocker</code>, <code className="mono">mAadhaar</code>, and <code className="mono">Fossify</code> live in DynamoDB <code className="mono">SIGNER#</code>. Drafts pause on Step Functions <code className="mono">.waitForTaskToken</code>.
+              <code className="mono">15</code> verified SHA-256 publisher certs (<code className="mono">mParivahan</code>, <code className="mono">DigiLocker</code>, <code className="mono">mAadhaar</code>, <code className="mono">Fossify</code>, <code className="mono">Paytm</code>, <code className="mono">Google Pay</code>, <code className="mono">IRCTC</code>, <code className="mono">UMANG</code>, <code className="mono">WhatsApp</code>, etc.) live in DynamoDB <code className="mono">SIGNER#</code>. Drafts pause on Step Functions <code className="mono">.waitForTaskToken</code>.
             </p>
           </div>
           <div className="card card-raised" style={{ padding: 18 }}>

@@ -314,7 +314,7 @@ export function App() {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <BrandLogo size={30} />
             <div>
-              <strong>Shagun Check / शगुन चेक</strong> — Serverless AWS Cyber Protection ({window.AWS_REGION || "ap-south-1"})
+              <strong>Shagun Check / शगुन चेक</strong> — Serverless AWS Cyber Protection ({window.AWS_REGION || "us-east-1"})
             </div>
           </div>
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>

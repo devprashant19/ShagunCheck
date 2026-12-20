@@ -58,7 +58,7 @@
       <ul>
         <li>Baseline test corpus is MalwareBazaar SpyNote / SpyMax without wedding-invite filenames, and F-Droid open-source apps; not a population measure of Indian wedding scams in the wild. Of 110 blind <code>test_v4</code> APKs staged to private S3, 5 hit the 60s client read timeout and 3 shared signing certificates with develop (excluded by <code>regroup_v4.csv</code>), leaving 102 cert-disjoint held-out APKs.</li>
         <li>Open-source F-Droid control apps stand in for benign utilities; mainstream Indian UPI &amp; banking apps are protected via 15 verified publisher SHA-256 certificates registered in DynamoDB.</li>
-        <li>Cold isolated-VPC scans run 21.5s–67.2s p50 / 149.5s p95 (mitigated by local SHA-256 hash cache and offline 1930 guidance). Live Trace uses <code>?parent=</code> 16-hex links; public demos run on <code>practice=true</code>, and live AWS preview runs in <code>us-east-1</code> due to <code>ap-south-1</code> account quotas.</li>
+        <li>Cold isolated-VPC scans run 21.5s–67.2s p50 / 149.5s p95 (mitigated by local SHA-256 hash cache and offline 1930 guidance). Live Trace displays 5 sequential <code>?parent=</code> verification hops (2026-12-20, AppSync + Kinesis) alongside <code>practice=true</code> canary isolation, and live AWS preview runs in <code>us-east-1</code> due to <code>ap-south-1</code> account quotas.</li>
       </ul>
     </section>
   </main>
