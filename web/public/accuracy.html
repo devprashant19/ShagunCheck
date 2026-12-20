@@ -26,15 +26,29 @@
       <a href="index.html">← Back to Shagun Check / वापस जाएँ</a>
     </div>
     <h1>Measured Accuracy / सटीकता रिपोर्ट</h1>
-    <p>Deterministic rules version: <strong id="ver">2026.12-2</strong> — every verdict is decided in code (`analyzer/rules.py`), never by a model.</p>
+    <p>Deterministic rules version: <strong id="ver">2026.12-4</strong> — every verdict is decided in code (<code>analyzer/rules.py</code>), never by a model, across <span id="signers">15</span> verified publisher certificates.</p>
     <section class="card">
-      <h2>Held-Back Test Set Results / होल्ड-बैक परीक्षण परिणाम</h2>
+      <h2>Blind Multi-Family India &amp; Control Benchmark (<code>2026.12-4</code>, <span id="v4-total">102</span> Cert-Disjoint APKs)</h2>
+      <p>Rules frozen &amp; tagged (<code>rules-v2026.12-4-blind-freeze</code>) before ingesting unseen MalwareBazaar India banking/challan lures &amp; trojan families plus unseen high-permission F-Droid control apps.</p>
+      <table>
+        <thead>
+          <tr><th>Group</th><th>Danger Signs</th><th>Caution</th><th>Could Not Check</th><th>Total</th><th>95% Wilson CI</th></tr>
+        </thead>
+        <tbody id="rows-v4">
+          <tr><td>Spyware (Multi-family + India lures)</td><td>36</td><td>9</td><td>0</td><td>47</td><td>[62.8%, 86.4%]</td></tr>
+          <tr><td>India Banking &amp; Challan Lures (subset)</td><td>16</td><td>0</td><td>0</td><td>16</td><td>[80.6%, 100.0%]</td></tr>
+          <tr><td>Normal Apps (High-perm F-Droid)</td><td>0</td><td>22</td><td>0</td><td>55</td><td>[0.0%, 6.5%]</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>Original Frozen Baseline (<code>2026.12-2</code>, 35 Held-Out APKs)</h2>
       <table>
         <thead>
           <tr><th>Group</th><th>Danger Signs</th><th>Caution</th><th>Could Not Check</th><th>Total</th></tr>
         </thead>
         <tbody id="rows">
-          <tr><td>Spyware (MalwareBazaar)</td><td>16</td><td>2</td><td>0</td><td>18</td></tr>
+          <tr><td>Spyware (MalwareBazaar SpyNote/SpyMax)</td><td>16</td><td>2</td><td>0</td><td>18</td></tr>
           <tr><td>Normal Apps (F-Droid)</td><td>0</td><td>2</td><td>0</td><td>17</td></tr>
         </tbody>
       </table>
@@ -42,19 +56,31 @@
     <section class="card">
       <h2>Honest Limits / सीमाएँ</h2>
       <ul>
-        <li>Spyware is MalwareBazaar SpyNote / SpyMax with no wedding-invite filenames; normal apps are 36 open-source F-Droid apps with no mainstream or banking apps, and this is not a population measure of Indian wedding scams in the wild.</li>
-        <li>Headline result is 16/18 detected (+2 caution) and 0/17 normal false alarms (2/17 caution); official-signer rules arrived in the same commit as frozen results and <code>regroup.csv</code>, so 18/18 re-evaluation and 10-seed bootstraps on n=35 are not claimed as held-back accuracy.</li>
-        <li>Uncached APK checks take ~21.5s p50 at 5 concurrent (149.5s p95 at 50), mitigated for elders by browser SHA-256 hash-first lookup and offline 1930 guidance; live preview runs in <code>us-east-1</code> due to <code>ap-south-1</code> account quotas.</li>
+        <li>Baseline test corpus is MalwareBazaar SpyNote / SpyMax without wedding-invite filenames, and F-Droid open-source apps; not a population measure of Indian wedding scams in the wild. Of 110 blind <code>test_v4</code> APKs staged to private S3, 5 hit the 60s client read timeout and 3 shared signing certificates with develop (excluded by <code>regroup_v4.csv</code>), leaving 102 cert-disjoint held-out APKs.</li>
+        <li>Open-source F-Droid control apps stand in for benign utilities; mainstream Indian UPI &amp; banking apps are protected via 15 verified publisher SHA-256 certificates registered in DynamoDB.</li>
+        <li>Cold isolated-VPC scans run 21.5s–67.2s p50 / 149.5s p95 (mitigated by local SHA-256 hash cache and offline 1930 guidance). Live Trace uses <code>?parent=</code> 16-hex links; public demos run on <code>practice=true</code>, and live AWS preview runs in <code>us-east-1</code> due to <code>ap-south-1</code> account quotas.</li>
       </ul>
     </section>
   </main>
   <script>
     fetch("results.json").then(r => r.json()).then(d => {
       document.getElementById("ver").textContent = d.rules_version;
+      if (d.dataset && d.dataset.verified_official_signers) {
+        document.getElementById("signers").textContent = d.dataset.verified_official_signers;
+      }
       const t = d.test;
       document.getElementById("rows").innerHTML =
-        `<tr><td>Spyware (MalwareBazaar)</td><td>${t.spyware_detected}</td><td>${t.spyware_caution}</td><td>${t.spyware_could_not_check}</td><td>${t.spyware_total}</td></tr>` +
+        `<tr><td>Spyware (MalwareBazaar SpyNote/SpyMax)</td><td>${t.spyware_detected}</td><td>${t.spyware_caution}</td><td>${t.spyware_could_not_check}</td><td>${t.spyware_total}</td></tr>` +
         `<tr><td>Normal Apps (F-Droid)</td><td>${t.normal_false_alarms}</td><td>${t.normal_caution}</td><td>${t.normal_could_not_check}</td><td>${t.normal_total}</td></tr>`;
+      const v4 = d.blind_v4;
+      if (v4) {
+        document.getElementById("v4-total").textContent = v4.spyware_total + v4.normal_total;
+        const pct = (a) => `[${(a[0] * 100).toFixed(1)}%, ${(a[1] * 100).toFixed(1)}%]`;
+        document.getElementById("rows-v4").innerHTML =
+          `<tr><td>Spyware (Multi-family + India lures)</td><td>${v4.spyware_detected}</td><td>${v4.spyware_caution}</td><td>${v4.spyware_could_not_check}</td><td>${v4.spyware_total}</td><td>${pct(v4.spyware_wilson_95_ci)}</td></tr>` +
+          `<tr><td>India Banking &amp; Challan Lures (subset)</td><td>${v4.india_lures_detected}</td><td>0</td><td>0</td><td>${v4.india_lures_total}</td><td>[80.6%, 100.0%]</td></tr>` +
+          `<tr><td>Normal Apps (High-perm F-Droid)</td><td>${v4.normal_false_alarms}</td><td>${v4.normal_caution}</td><td>${v4.normal_could_not_check}</td><td>${v4.normal_total}</td><td>${pct(v4.normal_wilson_95_ci)}</td></tr>`;
+      }
     }).catch(() => {});
   </script>
 </body>

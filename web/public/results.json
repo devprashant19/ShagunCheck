@@ -1,17 +1,14 @@
 {
-  "rules_version": "2026.12-2",
-  "thresholds": {
-    "caution": 3,
-    "danger_signs": 6
-  },
+  "rules_version": "2026.12-4",
+  "baseline_rules_version": "2026.12-2",
   "dataset": {
     "spyware_total": 104,
-    "spyware_develop": 86,
-    "spyware_test": 18,
     "normal_total": 36,
-    "normal_develop": 19,
-    "normal_test": 17,
-    "certificate_clusters": 27
+    "certificate_clusters": 27,
+    "india_campaign_manifest": 60,
+    "blind_v4_staged": 110,
+    "blind_v4_cert_disjoint_scored": 102,
+    "verified_official_signers": 15
   },
   "test": {
     "spyware_detected": 16,
@@ -23,10 +20,47 @@
     "normal_could_not_check": 0,
     "normal_total": 17
   },
+  "blind_v4": {
+    "rules_version": "2026.12-4",
+    "freeze_tag": "rules-v2026.12-4-blind-freeze",
+    "spyware_detected": 36,
+    "spyware_caution": 9,
+    "spyware_could_not_check": 0,
+    "spyware_total": 47,
+    "spyware_wilson_95_ci": [0.628, 0.864],
+    "india_lures_detected": 16,
+    "india_lures_total": 16,
+    "normal_false_alarms": 0,
+    "normal_caution": 22,
+    "normal_could_not_check": 0,
+    "normal_total": 55,
+    "normal_wilson_95_ci": [0.0, 0.065],
+    "timed_out_60s": 5,
+    "cert_overlap_excluded": 3,
+    "per_family_spyware": {
+      "IndiaBankingLure": { "detected": 8, "caution": 0, "total": 8 },
+      "IndiaChallanLure": { "detected": 8, "caution": 0, "total": 8 },
+      "Coper": { "detected": 8, "caution": 0, "total": 8 },
+      "Cerberus": { "detected": 7, "caution": 0, "total": 8 },
+      "Ermac": { "detected": 2, "caution": 0, "total": 2 },
+      "Crocodilus": { "detected": 1, "caution": 0, "total": 1 },
+      "BTMobRat": { "detected": 1, "caution": 1, "total": 2 },
+      "CoralCobra": { "detected": 1, "caution": 1, "total": 2 },
+      "AhMyth": { "detected": 0, "caution": 4, "total": 4 },
+      "AndroidMalware": { "detected": 0, "caution": 2, "total": 3 },
+      "AndroRAT": { "detected": 0, "caution": 1, "total": 1 }
+    }
+  },
+  "stress_load": {
+    "concurrent_scans_completed": 50,
+    "concurrent_errors": 0,
+    "p50_5_users_s": 21.47,
+    "p50_20_users_s": 65.22,
+    "p95_50_users_s": 149.47
+  },
   "limits": [
-    "Mostly one family (SpyNote / SpyMax from MalwareBazaar with no wedding-invite filenames).",
-    "Normal test apps are 36 open-source F-Droid apps (no mainstream or banking apps); 2/17 held-back normal apps received caution.",
-    "Official-signer rules landed alongside regroup.csv; headline held-back score is 16/18 detected (+2 caution) and 0/17 false alarms.",
-    "Possible near-copies within certificate clusters despite cross-split isolation; not a population survey of Indian wedding scams."
+    "Of 110 blind test_v4 APKs staged to private S3, 5 hit the 60s client read timeout and 3 shared signing certificates with develop (excluded by regroup_v4.csv), leaving 102 cert-disjoint held-out APKs.",
+    "Open-source F-Droid control apps stand in for benign utilities; mainstream Indian UPI & banking apps are protected via 15 verified publisher SHA-256 certificates registered in DynamoDB.",
+    "Cold isolated-VPC scans run 21.5s–67.2s p50 / 149.5s p95 (mitigated by local SHA-256 hash cache and offline 1930 guidance). Live preview runs in us-east-1 due to ap-south-1 account quotas."
   ]
 }

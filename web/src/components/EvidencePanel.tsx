@@ -6,7 +6,8 @@ const BASELINE_ROWS = [
   { name: "Lure filename regex only", det: "2 / 18", fa: "1 / 17", f1: "0.1905" },
   { name: "SMS permission only", det: "14 / 18", fa: "1 / 17", f1: "0.8485" },
   { name: "Permission count (>= 12)", det: "16 / 18", fa: "6 / 17", f1: "0.8000" },
-  { name: "Shagun Check frozen baseline (2026.12-2)", det: "16 / 18 (+2 caution)", fa: "0 / 17 (2 caution)", f1: "0.9412" }
+  { name: "Shagun Check frozen baseline (2026.12-2)", det: "16 / 18 (+2 caution)", fa: "0 / 17 (2 caution)", f1: "0.9412" },
+  { name: "Blind v4 India + Multi-family (2026.12-4, n=102)", det: "36 / 47 (16/16 India, +9 caution)", fa: "0 / 55 (22 caution)", f1: "0.8675" }
 ];
 
 export function EvidencePanel() {
@@ -24,7 +25,7 @@ export function EvidencePanel() {
         </span>
         <h2 className="section-title">Why multi-signal deterministic rules beat naive checks</h2>
         <p className="lede">
-          Measured across 35 held-out APKs (18 SpyNote/SpyMax without wedding-invite names; 17 open-source F-Droid apps with no mainstream or banking apps). Headline score is 16/18 detected (+2 caution) and 0/17 false alarms (2/17 caution); official-signer rules arrived alongside regroup.csv so 18/18 re-evaluation and 10-seed bootstrap scores on n=35 are excluded from held-back claims.
+          Measured across 35 held-out baseline APKs (16/18 detected, 0/17 false alarms; official-signer rules landed with regroup.csv so 18/18 is excluded) plus a strictly blind 102-APK v4 holdout frozen before ingestion (36/47 across 11 malware families including 16/16 India Banking &amp; Challan lures, 0/55 high-permission F-Droid false alarms).
         </p>
       </div>
 
@@ -60,7 +61,7 @@ export function EvidencePanel() {
         </div>
 
         <p style={{ fontSize: "0.84rem", color: "var(--dim)", marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
-          <ShieldAlert size={15} /> Scope note: Spyware comes from MalwareBazaar (`SpyNote`/`SpyMax`); `docs/claims.md` links exact command receipts and unverified `ap-south-1` items.
+          <ShieldAlert size={15} /> Scope note: Evaluates both frozen baseline (16/18 SpyNote/SpyMax, 0/17 F-Droid) and strictly blind v4 (36/47 across 11 families, 16/16 India lures, 0/55 high-perm F-Droid, 15 verified publisher certs); see `docs/claims.md`.
         </p>
       </div>
     </section>

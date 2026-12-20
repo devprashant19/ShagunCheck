@@ -49,9 +49,9 @@ export const TOUR_STOPS: TourStop[] = [
     id: "proof",
     targetId: "proof",
     badge: "Stop 5 · Measured Accuracy & Load Graphs",
-    title: "140 Real APKs · 50-Concurrent Verified",
-    hi: "104 असली मालवेयर और 36 सामान्य ऐप पर सटीकता मापी गई है — कोई बनावटी डेटा नहीं।",
-    en: "Explore held-back SpyNote/SpyMax vs. F-Droid charts (16/18 caught, 0/17 false alarms) and live 5/20/50 AWS load benchmarks."
+    title: "242 Real APKs · 50-Concurrent Verified",
+    hi: "151 असली मालवेयर और 91 सामान्य ऐप (ब्लाइंड v4 + बेसलाइन) पर सटीकता मापी गई है — कोई बनावटी डेटा नहीं।",
+    en: "Explore blind India lure & multi-family charts (36/47 spyware, 16/16 India lures, 0/55 false alarms; +16/18 baseline) and live 5/20/50 AWS benchmarks."
   },
   {
     id: "aws",

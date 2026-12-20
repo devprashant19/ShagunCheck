@@ -3,10 +3,11 @@ import { Shield, Sun, Moon, WifiOff, ArrowDown, PhoneCall, Compass, Menu, X } fr
 import { apiJson, type RescueCardData, type ScanResult } from "./api";
 import { useNavIndicator, useReveal, useScrolled } from "./motion";
 import { BrandLogo } from "./components/BrandLogo";
-import { HeroCanvas } from "./components/HeroCanvas";
 import { ApkStudio, type ApkStudioHandle } from "./components/ApkStudio";
 import { RecoveryWizard } from "./components/RecoveryWizard";
 import { TracePanel } from "./components/TracePanel";
+
+const HeroCanvas = lazy(() => import("./components/HeroCanvas").then((m) => ({ default: m.HeroCanvas })));
 
 const ResultView = lazy(() => import("./components/ResultView").then((m) => ({ default: m.ResultView })));
 const ScamLab = lazy(() => import("./components/ScamLab").then((m) => ({ default: m.ScamLab })));
@@ -254,12 +255,12 @@ export function App() {
             </div>
             <div className="grid-3 hero-kpis" style={{ marginTop: 18, gap: 10 }}>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
-                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>16 / 18</div>
-                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Held-Back Spyware (+2 Caution)</div>
+                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>36 / 47</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Blind Spyware (16/16 India Lures)</div>
               </div>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
-                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>0 / 17</div>
-                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>F-Droid False Alarms (2 Caution)</div>
+                <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>0 / 55</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--dim)" }}>Normal False Alarms (v4 Holdout)</div>
               </div>
               <div className="card card-raised" style={{ padding: "10px 12px" }}>
                 <div className="mono" style={{ fontWeight: 700, fontSize: "1.15rem", color: "var(--deep)" }}>nat = 0</div>
@@ -280,14 +281,16 @@ export function App() {
             </div>
 
             <div className="hero-visual" style={{ minHeight: 205 }}>
-              <HeroCanvas pulseActive={scanning} />
+              <Suspense fallback={null}>
+                <HeroCanvas pulseActive={scanning} />
+              </Suspense>
               <div className="hero-badge-row">
                 <span className="stat-pill"><span className="pulse-dot" /> Isolated VPC</span>
                 <span className="stat-pill"><span className="pulse-dot amber" /> GuardDuty S3</span>
                 <span className="stat-pill"><span className="pulse-dot coral" /> Cedar ENFORCE</span>
               </div>
               <div className="story-ticker">
-                <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>Deterministic Verdict · No Model Decides · 2026.12-2</div>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>Deterministic Verdict · No Model Decides · 2026.12-4</div>
                 <div className="mono" style={{ fontSize: "0.78rem", color: "var(--dim)", marginTop: 2 }}>
                   50/50 AWS load (p50 21s–67s) · us-east-1 preview · Offline PWA
                 </div>

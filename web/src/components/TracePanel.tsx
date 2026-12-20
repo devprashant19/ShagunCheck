@@ -63,7 +63,7 @@ export function TracePanel({ latestVerdict, latestPractice }: Props) {
         <span className="eyebrow">Trace · Anonymous Chain &amp; Spread (P0)</span>
         <h2 className="section-title">Anonymous Chain Graph &amp; Spread Curve / अनाम प्रसार ग्राफ़</h2>
         <p className="lede">
-          Every edge uses random 16-hex tokens only — zero phone numbers, contacts, or IPs. Live Trace hops come from the practice decoy file (<code className="mono">practice=true</code>) and synthetic checks; no wild WhatsApp forwarding chain dataset exists yet. Days below 5 sessions are suppressed automatically.
+          Every edge uses random 16-hex tokens only — zero phone numbers, contacts, or IPs. Clicking <strong>Warn Family</strong> attaches <code className="mono">?parent=&lt;16-hex&gt;</code> so relatives who check their copy extend the forwarding graph automatically; practice checks stay isolated in <code className="mono">practice=true</code>, and days below 5 sessions are suppressed automatically.
         </p>
       </div>
 

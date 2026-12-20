@@ -61,24 +61,41 @@ export function RiskRuleChart({ activeRules = [] }: { activeRules?: string[] }) 
 
 export function AccuracyBarChart() {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const groups = [
-    { label: "Spyware Test (n=18)", danger: 16, caution: 2, none: 0 },
-    { label: "Normal Test (n=17)", danger: 0, caution: 2, none: 15 }
-  ];
+  const [split, setSplit] = useState<"v4" | "base">("v4");
+  const isV4 = split === "v4";
+  const maxTick = isV4 ? 60 : 18;
+  const ticks = isV4 ? [0, 15, 30, 45, 60] : [0, 5, 10, 15, 18];
+  const groups = isV4
+    ? [
+        { label: "Spyware v4 (n=47)", danger: 36, caution: 9, none: 2 },
+        { label: "Controls v4 (n=55)", danger: 0, caution: 22, none: 33 }
+      ]
+    : [
+        { label: "Spyware Base (n=18)", danger: 16, caution: 2, none: 0 },
+        { label: "Normal Base (n=17)", danger: 0, caution: 2, none: 15 }
+      ];
 
   return (
     <div className="chart-card">
-      <div className="chart-head">
+      <div className="chart-head" style={{ gap: 8, flexWrap: "wrap" }}>
         <h4>Held-Back Test Classification / होल्ड-बैक सटीकता ग्राफ़</h4>
+        <div className="lang-pills" role="group" aria-label="Evaluation split">
+          <button type="button" className={`pill-btn${isV4 ? " is-active" : ""}`} style={{ minHeight: 44, padding: "8px 12px", fontSize: "0.78rem" }} onClick={() => setSplit("v4")}>
+            Blind v4 (n=102)
+          </button>
+          <button type="button" className={`pill-btn${!isV4 ? " is-active" : ""}`} style={{ minHeight: 44, padding: "8px 12px", fontSize: "0.78rem" }} onClick={() => setSplit("base")}>
+            Baseline (n=35)
+          </button>
+        </div>
         <div className="chart-legend">
           <span><i style={{ background: "var(--coral-ink)" }} /> Danger Signs</span>
           <span><i style={{ background: "var(--amber)" }} /> Caution</span>
           <span><i style={{ background: "var(--deep)" }} /> None Found</span>
         </div>
       </div>
-      <svg viewBox="0 0 460 220" width="100%" role="img" aria-label="Grouped bar chart: Spyware 16 Danger 2 Caution 0 None; Normal 0 Danger 2 Caution 15 None">
-        {[0, 5, 10, 15, 18].map((tick) => {
-          const y = 175 - (tick / 18) * 145;
+      <svg viewBox="0 0 460 220" width="100%" role="img" aria-label={isV4 ? "Blind v4 chart: Spyware 36 Danger 9 Caution 2 None; Controls 0 Danger 22 Caution 33 None" : "Baseline chart: Spyware 16 Danger 2 Caution 0 None; Normal 0 Danger 2 Caution 15 None"}>
+        {ticks.map((tick) => {
+          const y = 175 - (tick / maxTick) * 145;
           return (
             <g key={tick}>
               <line x1="44" y1={y} x2="438" y2={y} stroke="var(--line)" />
@@ -96,7 +113,7 @@ export function AccuracyBarChart() {
           return (
             <g key={g.label} onMouseEnter={() => setHoverIdx(gi)} onMouseLeave={() => setHoverIdx(null)}>
               {bars.map((b, bi) => {
-                const bh = (b.val / 18) * 145;
+                const bh = (b.val / maxTick) * 145;
                 const bx = gx + bi * 38;
                 const by = 175 - bh;
                 return (
@@ -173,26 +190,26 @@ export function LoadLatencyChart() {
 }
 
 export function ClusterDonutChart() {
-  // Total = 140 APKs (86 spy dev, 18 spy test, 19 norm dev, 17 norm test)
+  // Total = 242 cert-disjoint APKs across Baseline (140) + Blind v4 Holdout (102)
   const r = 56;
   const c = 2 * Math.PI * r;
   const segs = [
-    { label: "Spyware Develop (86)", n: 86, color: "var(--coral-ink)" },
-    { label: "Spyware Test (18)", n: 18, color: "var(--coral)" },
-    { label: "Normal Develop (19)", n: 19, color: "var(--deep)" },
-    { label: "Normal Test (17)", n: 17, color: "#58b09c" }
+    { label: "Blind v4 Spyware (47)", n: 47, color: "var(--coral-ink)" },
+    { label: "Spyware Baseline (104)", n: 104, color: "var(--coral)" },
+    { label: "Blind v4 Controls (55)", n: 55, color: "var(--deep)" },
+    { label: "Normal Baseline (36)", n: 36, color: "#58b09c" }
   ];
   let offset = 0;
   return (
     <div className="chart-card">
       <div className="chart-head">
-        <h4>Real Dataset Split · 27 Isolated Cert Clusters</h4>
-        <span className="mono chart-sub">0 Cross-Split Cert Leakage</span>
+        <h4>Real Dataset Split · 242 Cert-Disjoint APKs</h4>
+        <span className="mono chart-sub">15 Verified Official Signers</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-        <svg viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="Dataset breakdown: 104 spyware and 36 normal APKs">
+        <svg viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="Dataset breakdown: 151 spyware and 91 normal APKs across baseline and blind v4">
           {segs.map((s) => {
-            const len = (s.n / 140) * c;
+            const len = (s.n / 242) * c;
             const dash = `${len} ${c - len}`;
             const cur = offset;
             offset += len;
@@ -211,7 +228,7 @@ export function ClusterDonutChart() {
               />
             );
           })}
-          <text x="75" y="72" textAnchor="middle" fill="var(--text)" fontSize="22" fontWeight="700" fontFamily="monospace">140</text>
+          <text x="75" y="72" textAnchor="middle" fill="var(--text)" fontSize="22" fontWeight="700" fontFamily="monospace">242</text>
           <text x="75" y="90" textAnchor="middle" fill="var(--dim)" fontSize="10.5" fontWeight="600">Real APKs</text>
         </svg>
         <div style={{ display: "grid", gap: 8, fontSize: "0.88rem" }}>

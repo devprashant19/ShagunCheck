@@ -6,9 +6,10 @@ import { AccuracyBarChart, ClusterDonutChart, LoadLatencyChart } from "./Charts"
 
 interface AccuracyJson {
   rules_version: string;
-  dataset: { spyware_total: number; normal_total: number; certificate_clusters: number };
-  test: { spyware_detected: number; spyware_caution: number; spyware_total: number; normal_false_alarms: number; normal_caution: number; normal_total: number };
-  limits: string[];
+  dataset?: { spyware_total: number; normal_total: number; certificate_clusters: number; verified_official_signers?: number };
+  test?: { spyware_detected: number; spyware_caution: number; spyware_total: number; normal_false_alarms: number; normal_caution: number; normal_total: number };
+  blind_v4?: { spyware_detected: number; spyware_total: number; india_lures_detected: number; india_lures_total: number; normal_false_alarms: number; normal_total: number };
+  limits?: string[];
 }
 
 export function AwsShowcase() {
@@ -48,24 +49,24 @@ export function AwsShowcase() {
           <span className="eyebrow">
             <CheckCircle2 size={14} /> Real-Data Evaluation &amp; Visual Analytics
           </span>
-          <h2 className="section-title">Measured on 140 real APKs &amp; 75 live AWS load scans</h2>
+          <h2 className="section-title">Measured across 242 real APKs &amp; 75 live AWS load scans</h2>
           <p className="lede">
-            Certificate-clustered SpyNote/SpyMax samples (MalwareBazaar, no wedding-invite filenames) and 36 open-source F-Droid normal apps (no mainstream or banking apps) — frozen before scoring.
+            140 cert-clustered SpyNote/SpyMax + F-Droid APKs plus a strictly blind 102-APK holdout (frozen before ingestion across 11 malware families &amp; high-permission controls).
           </p>
         </div>
 
         <div className="grid-4">
           <div className="metric-tile">
-            <div className="n mono">{acc?.test.spyware_detected ?? 16} / {acc?.test.spyware_total ?? 18}</div>
-            <div className="l">Held-back SpyNote/SpyMax Danger (+2 caution)</div>
+            <div className="n mono">{acc?.blind_v4?.spyware_detected ?? 36} / {acc?.blind_v4?.spyware_total ?? 47}</div>
+            <div className="l">Blind v4 multi-family spyware ({acc?.blind_v4?.india_lures_detected ?? 16}/{acc?.blind_v4?.india_lures_total ?? 16} India lures)</div>
           </div>
           <div className="metric-tile">
-            <div className="n mono">{acc?.test.normal_false_alarms ?? 0} / {acc?.test.normal_total ?? 17}</div>
-            <div className="l">Open-source F-Droid false alarms (2/17 caution)</div>
+            <div className="n mono">{acc?.blind_v4?.normal_false_alarms ?? 0} / {acc?.blind_v4?.normal_total ?? 55}</div>
+            <div className="l">Blind high-perm F-Droid false alarms (0% CI [0, 6.5%])</div>
           </div>
           <div className="metric-tile">
-            <div className="n mono">{acc?.dataset.certificate_clusters ?? 27}</div>
-            <div className="l">Isolated cert clusters (0 cross-split leak)</div>
+            <div className="n mono">{acc?.dataset?.certificate_clusters ?? 27} · {acc?.dataset?.verified_official_signers ?? 15}</div>
+            <div className="l">Baseline cert clusters &amp; verified official Indian signers</div>
           </div>
           <div className="metric-tile">
             <div className="n mono">50 / 50</div>
@@ -85,7 +86,7 @@ export function AwsShowcase() {
             <h3 style={{ fontSize: "1.1rem", marginBottom: 10 }}>Family Protection Diagram</h3>
             <ParentStorySvg />
             <p style={{ fontSize: "0.86rem", color: "var(--dim)", marginTop: 10 }}>
-              Limits: SpyNote/SpyMax only (no wedding-invite names); 36 F-Droid normal apps (no mainstream/banking apps); not a wild survey. See <a href="/accuracy.html">accuracy.html</a>.
+              Limits: 15 publisher certs protect Indian UPI/civic apps; controls are F-Droid (not closed banking binaries), and 5/110 blind scans timed out at 60s. See <a href="/accuracy.html">accuracy.html</a>.
             </p>
           </div>
 
